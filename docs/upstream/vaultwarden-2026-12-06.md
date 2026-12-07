@@ -1,0 +1,165 @@
+# Vaultwarden 上游变更摘要（2026-12-06）
+
+- 上游仓库：[dani-garcia/vaultwarden](https://github.com/dani-garcia/vaultwarden)
+- 对比区间：`dbd7829ed1` → `388b74eb4f`（[查看完整 compare](https://github.com/dani-garcia/vaultwarden/compare/dbd7829ed140ae3458abc97dedec9a4421ddff42...388b74eb4f337a72b0c0a6e7d0e373279603ee8e)）
+- 提交数：17；变更文件数：72
+- 生成时间：2026-12-07 11:28 UTC
+
+> 本 PR 仅为变更摘要，不包含代码改动。请评估后只移植适用于本 Cloudflare Worker（D1 + Durable Objects）实现的协议/API/安全相关改动，并保留 KDF、Send、2FA、白名单及部署逻辑。
+
+## 提交列表
+
+- [`78344e5e`](https://github.com/dani-garcia/vaultwarden/commit/78344e5eb1e2b3f07976ad75e34cf46d2b2c401f) Accept v2 JIT set-password account keys without the client feature flag (#8014)
+- [`50e87ed8`](https://github.com/dani-garcia/vaultwarden/commit/50e87ed8ad207beb3633a5a7ee2646b50c5a5f2b) Update dependencies (#8012)
+- [`c03195e1`](https://github.com/dani-garcia/vaultwarden/commit/c03195e181bdc4db68189d4744e5baae80aa6fff) Add login with passkey (#7968)
+- [`f2363b2d`](https://github.com/dani-garcia/vaultwarden/commit/f2363b2d39e97eebd8777c874913a84e3014711d) Some small Cargo.toml fixes (#8016)
+- [`fab17245`](https://github.com/dani-garcia/vaultwarden/commit/fab17245c77b040da4d07c43ac447d9f7f3cf2e6) Speed up the admin users overview (#8007)
+- [`c26c034e`](https://github.com/dani-garcia/vaultwarden/commit/c26c034edbab6e9135bff412d942b4fa7f8607d4) Implement Send event logging (#8005)
+- [`6fe43759`](https://github.com/dani-garcia/vaultwarden/commit/6fe43759565818b9238559c9407b57515004411f) Fix/health feature flag (#8011)
+- [`8835ccb2`](https://github.com/dani-garcia/vaultwarden/commit/8835ccb22e293bc0b5a87f5dcdad28caf1d2340a) SSO: Verify that the userinfo subject matches the id_token subject (#7463)
+- [`71ddb899`](https://github.com/dani-garcia/vaultwarden/commit/71ddb899c68637e1f2994b5517fa56e694374baf) Warn when dropping an untrusted client IP header (#7480)
+- [`2545ee1c`](https://github.com/dani-garcia/vaultwarden/commit/2545ee1c310d15e3475e9cadd420d01acf34cafc) Don't block the login response on the new-device email (#7381)
+- [`2b31cea1`](https://github.com/dani-garcia/vaultwarden/commit/2b31cea14776d398dffe37056c27d22393a31eb9) Add the shared folder routes of the cipher API (#8025)
+- [`f917a16c`](https://github.com/dani-garcia/vaultwarden/commit/f917a16c525e4c0e18aaa64bf5c4a5b334d1e5f6) Add My Items (default user collections) (#7776)
+- [`e8ad85f7`](https://github.com/dani-garcia/vaultwarden/commit/e8ad85f774ee5c89350f70ec7cd525f9b60b3da4) Add Sends email verification support (#7363)
+- [`be149ba2`](https://github.com/dani-garcia/vaultwarden/commit/be149ba294eb935e1abda374d84dd3e3c21698d5) Python env to generate docker images (#8031)
+- [`827181ae`](https://github.com/dani-garcia/vaultwarden/commit/827181aece77a41115e86d92e14f53195d2720e1) Add lastActivityDate to the device responses (#8030)
+- [`1edd3b16`](https://github.com/dani-garcia/vaultwarden/commit/1edd3b16b2f760b87b6d9dfdc4d72f23945100f0) Keep the sessions when the KDF changes (#8046)
+- [`388b74eb`](https://github.com/dani-garcia/vaultwarden/commit/388b74eb4f337a72b0c0a6e7d0e373279603ee8e) Add ssh-ecdsa to supported client feature flags (#8053)
+
+## 变更文件（前 200 个）
+
+- modified `.env.template` (+18/-0)
+- modified `.github/workflows/trivy.yml` (+1/-1)
+- modified `.github/workflows/zizmor.yml` (+1/-1)
+- modified `.gitignore` (+2/-0)
+- modified `Cargo.lock` (+139/-190)
+- modified `Cargo.toml` (+11/-10)
+- modified `docker/README.md` (+12/-0)
+- added `docker/pyproject.toml` (+11/-0)
+- removed `migrations/cockroachdb/2026-09-02-120000_add_key_id/up.sql` (+0/-1)
+- added `migrations/mysql/2026-06-18-120000_add_sends_emails/down.sql` (+10/-0)
+- added `migrations/mysql/2026-06-18-120000_add_sends_emails/up.sql` (+40/-0)
+- renamed `migrations/mysql/2026-09-23-120000_add_default_user_collection/down.sql` (+0/-0)
+- added `migrations/mysql/2026-09-23-120000_add_default_user_collection/up.sql` (+6/-0)
+- added `migrations/mysql/2026-11-15-120000_add_webauthn_credentials/down.sql` (+1/-0)
+- added `migrations/mysql/2026-11-15-120000_add_webauthn_credentials/up.sql` (+16/-0)
+- added `migrations/mysql/2026-11-24-120000_add_event_send_uuid/down.sql` (+1/-0)
+- added `migrations/mysql/2026-11-24-120000_add_event_send_uuid/up.sql` (+1/-0)
+- added `migrations/postgresql/2026-06-18-120000_add_sends_emails/down.sql` (+9/-0)
+- added `migrations/postgresql/2026-06-18-120000_add_sends_emails/up.sql` (+23/-0)
+- added `migrations/postgresql/2026-09-23-120000_add_default_user_collection/down.sql` (+0/-0)
+- added `migrations/postgresql/2026-09-23-120000_add_default_user_collection/up.sql` (+6/-0)
+- added `migrations/postgresql/2026-11-15-120000_add_webauthn_credentials/down.sql` (+1/-0)
+- added `migrations/postgresql/2026-11-15-120000_add_webauthn_credentials/up.sql` (+15/-0)
+- added `migrations/postgresql/2026-11-24-120000_add_event_send_uuid/down.sql` (+1/-0)
+- added `migrations/postgresql/2026-11-24-120000_add_event_send_uuid/up.sql` (+1/-0)
+- added `migrations/sqlite/2026-06-18-120000_add_sends_emails/down.sql` (+41/-0)
+- added `migrations/sqlite/2026-06-18-120000_add_sends_emails/up.sql` (+54/-0)
+- added `migrations/sqlite/2026-09-23-120000_add_default_user_collection/down.sql` (+0/-0)
+- added `migrations/sqlite/2026-09-23-120000_add_default_user_collection/up.sql` (+6/-0)
+- added `migrations/sqlite/2026-11-15-120000_add_webauthn_credentials/down.sql` (+1/-0)
+- added `migrations/sqlite/2026-11-15-120000_add_webauthn_credentials/up.sql` (+15/-0)
+- added `migrations/sqlite/2026-11-24-120000_add_event_send_uuid/down.sql` (+1/-0)
+- added `migrations/sqlite/2026-11-24-120000_add_event_send_uuid/up.sql` (+1/-0)
+- modified `playwright/tests/send.spec.ts` (+83/-6)
+- modified `playwright/tests/setups/2fa.ts` (+1/-1)
+- modified `src/api/admin.rs` (+20/-5)
+- modified `src/api/core/accounts.rs` (+44/-30)
+- modified `src/api/core/ciphers.rs` (+200/-40)
+- modified `src/api/core/events.rs` (+73/-3)
+- modified `src/api/core/mod.rs` (+4/-14)
+- modified `src/api/core/organizations.rs` (+346/-57)
+- modified `src/api/core/sends.rs` (+141/-44)
+- modified `src/api/core/two_factor/webauthn.rs` (+2/-1)
+- added `src/api/core/webauthn_login.rs` (+472/-0)
+- modified `src/api/identity.rs` (+164/-48)
+- modified `src/api/notifications.rs` (+3/-3)
+- modified `src/api/push.rs` (+1/-3)
+- modified `src/api/web.rs` (+4/-9)
+- modified `src/auth.rs` (+49/-10)
+- modified `src/auth/send.rs` (+61/-2)
+- modified `src/config.rs` (+25/-1)
+- modified `src/db/models/attachment.rs` (+28/-0)
+- modified `src/db/models/cipher.rs` (+131/-16)
+- modified `src/db/models/collection.rs` (+413/-14)
+- modified `src/db/models/device.rs` (+23/-0)
+- modified `src/db/models/event.rs` (+55/-6)
+- modified `src/db/models/mod.rs` (+3/-1)
+- modified `src/db/models/org_policy.rs` (+10/-0)
+- modified `src/db/models/org_policy/send_controls.rs` (+1/-1)
+- modified `src/db/models/organization.rs` (+63/-14)
+- modified `src/db/models/send.rs` (+152/-48)
+- modified `src/db/models/user.rs` (+28/-2)
+- added `src/db/models/webauthn_credential.rs` (+340/-0)
+- modified `src/db/schema.rs` (+39/-4)
+- modified `src/mail.rs` (+23/-4)
+- modified `src/main.rs` (+7/-0)
+- modified `src/sso.rs` (+2/-1)
+- modified `src/sso_client.rs` (+9/-4)
+- added `src/static/templates/email/sends_otp.hbs` (+6/-0)
+- added `src/static/templates/email/sends_otp.html.hbs` (+16/-0)
+- modified `src/static/templates/scss/vaultwarden.scss.hbs` (+11/-5)
+- modified `src/util.rs` (+61/-6)
+
+## 可能影响协议/客户端兼容性的文件
+
+- `migrations/cockroachdb/2026-09-02-120000_add_key_id/up.sql`
+- `migrations/mysql/2026-06-18-120000_add_sends_emails/down.sql`
+- `migrations/mysql/2026-06-18-120000_add_sends_emails/up.sql`
+- `migrations/mysql/2026-09-23-120000_add_default_user_collection/down.sql`
+- `migrations/mysql/2026-09-23-120000_add_default_user_collection/up.sql`
+- `migrations/mysql/2026-11-15-120000_add_webauthn_credentials/down.sql`
+- `migrations/mysql/2026-11-15-120000_add_webauthn_credentials/up.sql`
+- `migrations/mysql/2026-11-24-120000_add_event_send_uuid/down.sql`
+- `migrations/mysql/2026-11-24-120000_add_event_send_uuid/up.sql`
+- `migrations/postgresql/2026-06-18-120000_add_sends_emails/down.sql`
+- `migrations/postgresql/2026-06-18-120000_add_sends_emails/up.sql`
+- `migrations/postgresql/2026-09-23-120000_add_default_user_collection/down.sql`
+- `migrations/postgresql/2026-09-23-120000_add_default_user_collection/up.sql`
+- `migrations/postgresql/2026-11-15-120000_add_webauthn_credentials/down.sql`
+- `migrations/postgresql/2026-11-15-120000_add_webauthn_credentials/up.sql`
+- `migrations/postgresql/2026-11-24-120000_add_event_send_uuid/down.sql`
+- `migrations/postgresql/2026-11-24-120000_add_event_send_uuid/up.sql`
+- `migrations/sqlite/2026-06-18-120000_add_sends_emails/down.sql`
+- `migrations/sqlite/2026-06-18-120000_add_sends_emails/up.sql`
+- `migrations/sqlite/2026-09-23-120000_add_default_user_collection/down.sql`
+- `migrations/sqlite/2026-09-23-120000_add_default_user_collection/up.sql`
+- `migrations/sqlite/2026-11-15-120000_add_webauthn_credentials/down.sql`
+- `migrations/sqlite/2026-11-15-120000_add_webauthn_credentials/up.sql`
+- `migrations/sqlite/2026-11-24-120000_add_event_send_uuid/down.sql`
+- `migrations/sqlite/2026-11-24-120000_add_event_send_uuid/up.sql`
+- `src/api/admin.rs`
+- `src/api/core/accounts.rs`
+- `src/api/core/ciphers.rs`
+- `src/api/core/events.rs`
+- `src/api/core/mod.rs`
+- `src/api/core/organizations.rs`
+- `src/api/core/sends.rs`
+- `src/api/core/two_factor/webauthn.rs`
+- `src/api/core/webauthn_login.rs`
+- `src/api/identity.rs`
+- `src/api/notifications.rs`
+- `src/api/push.rs`
+- `src/api/web.rs`
+- `src/auth/send.rs`
+- `src/db/models/attachment.rs`
+- `src/db/models/cipher.rs`
+- `src/db/models/collection.rs`
+- `src/db/models/device.rs`
+- `src/db/models/event.rs`
+- `src/db/models/mod.rs`
+- `src/db/models/org_policy.rs`
+- `src/db/models/org_policy/send_controls.rs`
+- `src/db/models/organization.rs`
+- `src/db/models/send.rs`
+- `src/db/models/user.rs`
+- `src/db/models/webauthn_credential.rs`
+- `src/db/schema.rs`
+
+## 建议动作
+
+- [ ] 对照上面的文件评估是否影响 Bitwarden 协议/客户端兼容性
+- [ ] 需要时新增 D1 增量 migration（`migrations/`）
+- [ ] 验证 `cargo fmt -- --check`、`cargo check` 和 WASM worker 构建
+- [ ] 如需跟进，另开独立 PR 只移植兼容改动，不直接合并上游
