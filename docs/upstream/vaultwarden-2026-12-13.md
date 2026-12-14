@@ -1,0 +1,167 @@
+# Vaultwarden 上游变更摘要（2026-12-13）
+
+- 上游仓库：[dani-garcia/vaultwarden](https://github.com/dani-garcia/vaultwarden)
+- 对比区间：`388b74eb4f` → `d181d2a2c5`（[查看完整 compare](https://github.com/dani-garcia/vaultwarden/compare/388b74eb4f337a72b0c0a6e7d0e373279603ee8e...d181d2a2c5dcf0cb705194266463c32cd6fd56ee)）
+- 提交数：15；变更文件数：76
+- 生成时间：2026-12-14 17:17 UTC
+
+> 本 PR 仅为变更摘要，不包含代码改动。请评估后只移植适用于本 Cloudflare Worker（D1 + Durable Objects）实现的协议/API/安全相关改动，并保留 KDF、Send、2FA、白名单及部署逻辑。
+
+## 提交列表
+
+- [`a0e1075b`](https://github.com/dani-garcia/vaultwarden/commit/a0e1075bc35836f553bbb185ebef64073515bddb) Align Send Status Codes with upstream (#8066)
+- [`e8e63b82`](https://github.com/dani-garcia/vaultwarden/commit/e8e63b829d42ad74608f7ab406740443278bb86b) Use a two-digit day in the HTTP Expires date (#8055)
+- [`229e0273`](https://github.com/dani-garcia/vaultwarden/commit/229e0273300ed60cea437fabb69ce926204c1fc6) Don't answer invalid_grant when the SSO provider is unreachable (#7785)
+- [`6d5797bf`](https://github.com/dani-garcia/vaultwarden/commit/6d5797bf5246d40a893b664fba6ccd2ef936812e) Add the organization key id, the V2 upgrade token in account recovery details and two client feature flags (#8068)
+- [`53beb533`](https://github.com/dani-garcia/vaultwarden/commit/53beb533975b81d979493235b795706dac0a5989) Deduplicate edit/save collection member checks (#8059)
+- [`edcbb6a2`](https://github.com/dani-garcia/vaultwarden/commit/edcbb6a2b26c246cd26978c15e429c36d93dac6d) Merge commit from fork
+- [`4f8e1a12`](https://github.com/dani-garcia/vaultwarden/commit/4f8e1a12ce1123b99ff6f731244053cdbe8c36df) Misc updates and fixes (#8027)
+- [`6536513c`](https://github.com/dani-garcia/vaultwarden/commit/6536513cc82a5e373f2be45e8471adde804c9c20) Trusted device verification (#7769)
+- [`1139c2c3`](https://github.com/dani-garcia/vaultwarden/commit/1139c2c31596f2345e6689d6b7a6601b0c8c5148) Load the events strictly before the continuation token (#8058)
+- [`ed009ca3`](https://github.com/dani-garcia/vaultwarden/commit/ed009ca3a835b7b5ed5f5a4b4c16d24a9582eac4) Make member, group and collection updates atomic (#8070)
+- [`fa328d04`](https://github.com/dani-garcia/vaultwarden/commit/fa328d043ee10c5c792dd7e54b90d1ce0e0e3ff3) Support "Specific people" and allowed domains in Send controls (#8043)
+- [`f05af26b`](https://github.com/dani-garcia/vaultwarden/commit/f05af26be3953adda1995db1dd784f6ed975e996) Minor clippy --tests fix (#8073)
+- [`b8b6bdcb`](https://github.com/dani-garcia/vaultwarden/commit/b8b6bdcb0e66e91b1f858ec64b49c4e48f44d9f6) Align collection and cipher permissions with Bitwarden (#8075)
+- [`37b3da1b`](https://github.com/dani-garcia/vaultwarden/commit/37b3da1b2c76fc2ff3dbe6b56cc776b51e408f77) Add a release dry run for labeled pull requests (#8077)
+- [`d181d2a2`](https://github.com/dani-garcia/vaultwarden/commit/d181d2a2c5dcf0cb705194266463c32cd6fd56ee) Update web vault to v2026.11.2, dependencies and fixes (#8090)
+
+## 变更文件（前 200 个）
+
+- modified `.env.template` (+11/-3)
+- modified `.github/workflows/build.yml` (+1/-1)
+- added `.github/workflows/release-dryrun.yml` (+100/-0)
+- modified `.pre-commit-config.yaml` (+1/-1)
+- modified `Cargo.lock` (+307/-258)
+- modified `Cargo.toml` (+14/-13)
+- modified `docker/DockerSettings.yaml` (+2/-2)
+- modified `docker/Dockerfile.alpine` (+6/-6)
+- modified `docker/Dockerfile.debian` (+6/-6)
+- added `migrations/mysql/2026-03-29-120000_add_device_trusted_encryption/down.sql` (+4/-0)
+- added `migrations/mysql/2026-03-29-120000_add_device_trusted_encryption/up.sql` (+13/-0)
+- added `migrations/mysql/2026-11-30-120000_mysql_column_types/down.sql` (+0/-0)
+- added `migrations/mysql/2026-11-30-120000_mysql_column_types/up.sql` (+104/-0)
+- added `migrations/mysql/2026-12-08-120000_add_organization_key_id/down.sql` (+1/-0)
+- added `migrations/mysql/2026-12-08-120000_add_organization_key_id/up.sql` (+1/-0)
+- added `migrations/postgresql/2026-03-29-120000_add_device_trusted_encryption/down.sql` (+4/-0)
+- added `migrations/postgresql/2026-03-29-120000_add_device_trusted_encryption/up.sql` (+4/-0)
+- added `migrations/postgresql/2026-11-30-120000_mysql_column_types/down.sql` (+0/-0)
+- added `migrations/postgresql/2026-11-30-120000_mysql_column_types/up.sql` (+3/-0)
+- added `migrations/postgresql/2026-12-08-120000_add_organization_key_id/down.sql` (+1/-0)
+- added `migrations/postgresql/2026-12-08-120000_add_organization_key_id/up.sql` (+1/-0)
+- added `migrations/sqlite/2026-03-29-120000_add_device_trusted_encryption/down.sql` (+0/-0)
+- added `migrations/sqlite/2026-03-29-120000_add_device_trusted_encryption/up.sql` (+3/-0)
+- added `migrations/sqlite/2026-11-30-120000_mysql_column_types/down.sql` (+0/-0)
+- added `migrations/sqlite/2026-11-30-120000_mysql_column_types/up.sql` (+1/-0)
+- added `migrations/sqlite/2026-12-08-120000_add_organization_key_id/down.sql` (+1/-0)
+- added `migrations/sqlite/2026-12-08-120000_add_organization_key_id/up.sql` (+1/-0)
+- modified `playwright/docker-compose.yml` (+1/-0)
+- modified `playwright/tests/collection.spec.ts` (+1/-1)
+- modified `playwright/tests/cyphers.spec.ts` (+2/-9)
+- modified `playwright/tests/secrets.spec.ts` (+2/-2)
+- modified `playwright/tests/send.spec.ts` (+3/-3)
+- modified `playwright/tests/setups/orgs.ts` (+5/-11)
+- modified `playwright/tests/setups/sso.ts` (+33/-22)
+- added `playwright/tests/sso_trusted.spec.ts` (+144/-0)
+- modified `src/api/admin.rs` (+4/-12)
+- modified `src/api/core/accounts.rs` (+219/-31)
+- modified `src/api/core/ciphers.rs` (+45/-52)
+- modified `src/api/core/events.rs` (+8/-4)
+- modified `src/api/core/mod.rs` (+0/-1)
+- modified `src/api/core/organizations.rs` (+465/-356)
+- modified `src/api/core/sends.rs` (+16/-7)
+- modified `src/api/core/two_factor/authenticator.rs` (+1/-1)
+- modified `src/api/core/two_factor/duo.rs` (+4/-2)
+- modified `src/api/core/two_factor/email.rs` (+1/-5)
+- modified `src/api/core/two_factor/mod.rs` (+15/-9)
+- modified `src/api/core/two_factor/protected_actions.rs` (+3/-12)
+- modified `src/api/core/two_factor/webauthn.rs` (+1/-1)
+- modified `src/api/core/two_factor/yubikey.rs` (+1/-1)
+- modified `src/api/core/webauthn_login.rs` (+3/-3)
+- modified `src/api/identity.rs` (+33/-56)
+- modified `src/api/mod.rs` (+16/-6)
+- modified `src/api/notifications.rs` (+144/-137)
+- added `src/api/user_decryption.rs` (+94/-0)
+- modified `src/auth.rs` (+72/-39)
+- modified `src/auth/send.rs` (+3/-3)
+- modified `src/config.rs` (+19/-3)
+- modified `src/db/mod.rs` (+82/-8)
+- modified `src/db/models/attachment.rs` (+2/-1)
+- modified `src/db/models/cipher.rs` (+82/-48)
+- modified `src/db/models/collection.rs` (+50/-97)
+- modified `src/db/models/device.rs` (+77/-5)
+- modified `src/db/models/event.rs` (+30/-7)
+- modified `src/db/models/group.rs` (+8/-2)
+- modified `src/db/models/mod.rs` (+5/-2)
+- modified `src/db/models/org_policy.rs` (+40/-10)
+- modified `src/db/models/org_policy/send_controls.rs` (+104/-17)
+- modified `src/db/models/organization.rs` (+78/-44)
+- modified `src/db/models/send.rs` (+13/-4)
+- modified `src/db/models/user.rs` (+24/-3)
+- modified `src/db/schema.rs` (+4/-0)
+- modified `src/error.rs` (+8/-0)
+- modified `src/main.rs` (+1/-1)
+- modified `src/sso.rs` (+1/-1)
+- modified `src/sso_client.rs` (+312/-12)
+- modified `src/util.rs` (+19/-7)
+
+## 可能影响协议/客户端兼容性的文件
+
+- `migrations/mysql/2026-03-29-120000_add_device_trusted_encryption/down.sql`
+- `migrations/mysql/2026-03-29-120000_add_device_trusted_encryption/up.sql`
+- `migrations/mysql/2026-11-30-120000_mysql_column_types/down.sql`
+- `migrations/mysql/2026-11-30-120000_mysql_column_types/up.sql`
+- `migrations/mysql/2026-12-08-120000_add_organization_key_id/down.sql`
+- `migrations/mysql/2026-12-08-120000_add_organization_key_id/up.sql`
+- `migrations/postgresql/2026-03-29-120000_add_device_trusted_encryption/down.sql`
+- `migrations/postgresql/2026-03-29-120000_add_device_trusted_encryption/up.sql`
+- `migrations/postgresql/2026-11-30-120000_mysql_column_types/down.sql`
+- `migrations/postgresql/2026-11-30-120000_mysql_column_types/up.sql`
+- `migrations/postgresql/2026-12-08-120000_add_organization_key_id/down.sql`
+- `migrations/postgresql/2026-12-08-120000_add_organization_key_id/up.sql`
+- `migrations/sqlite/2026-03-29-120000_add_device_trusted_encryption/down.sql`
+- `migrations/sqlite/2026-03-29-120000_add_device_trusted_encryption/up.sql`
+- `migrations/sqlite/2026-11-30-120000_mysql_column_types/down.sql`
+- `migrations/sqlite/2026-11-30-120000_mysql_column_types/up.sql`
+- `migrations/sqlite/2026-12-08-120000_add_organization_key_id/down.sql`
+- `migrations/sqlite/2026-12-08-120000_add_organization_key_id/up.sql`
+- `src/api/admin.rs`
+- `src/api/core/accounts.rs`
+- `src/api/core/ciphers.rs`
+- `src/api/core/events.rs`
+- `src/api/core/mod.rs`
+- `src/api/core/organizations.rs`
+- `src/api/core/sends.rs`
+- `src/api/core/two_factor/authenticator.rs`
+- `src/api/core/two_factor/duo.rs`
+- `src/api/core/two_factor/email.rs`
+- `src/api/core/two_factor/mod.rs`
+- `src/api/core/two_factor/protected_actions.rs`
+- `src/api/core/two_factor/webauthn.rs`
+- `src/api/core/two_factor/yubikey.rs`
+- `src/api/core/webauthn_login.rs`
+- `src/api/identity.rs`
+- `src/api/mod.rs`
+- `src/api/notifications.rs`
+- `src/api/user_decryption.rs`
+- `src/auth/send.rs`
+- `src/db/mod.rs`
+- `src/db/models/attachment.rs`
+- `src/db/models/cipher.rs`
+- `src/db/models/collection.rs`
+- `src/db/models/device.rs`
+- `src/db/models/event.rs`
+- `src/db/models/group.rs`
+- `src/db/models/mod.rs`
+- `src/db/models/org_policy.rs`
+- `src/db/models/org_policy/send_controls.rs`
+- `src/db/models/organization.rs`
+- `src/db/models/send.rs`
+- `src/db/models/user.rs`
+- `src/db/schema.rs`
+
+## 建议动作
+
+- [ ] 对照上面的文件评估是否影响 Bitwarden 协议/客户端兼容性
+- [ ] 需要时新增 D1 增量 migration（`migrations/`）
+- [ ] 验证 `cargo fmt -- --check`、`cargo check` 和 WASM worker 构建
+- [ ] 如需跟进，另开独立 PR 只移植兼容改动，不直接合并上游
