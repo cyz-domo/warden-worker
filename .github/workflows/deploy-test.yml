@@ -91,3 +91,14 @@ jobs:
           TEST_BASE_URL: ${{ vars.BASE_URL }}
         if: ${{ env.TEST_BASE_URL != '' }}
         run: ./scripts/smoke-test.sh "$TEST_BASE_URL"
+      - name: E2E test
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: |
+          if [ -n "${BASE_URL:-}" ] && [ -n "${E2E_TEST_EMAIL:-}" ] && [ -n "${E2E_TEST_PASSWORD:-}" ]; then
+            node scripts/e2e-test.mjs
+          else
+            echo "BASE_URL or E2E_TEST_EMAIL/E2E_TEST_PASSWORD is not set; skipping E2E test."
+          fi

@@ -413,6 +413,7 @@ pub async fn post_send_file_v2(
 
     let name = payload.name.clone();
     let notes = payload.notes.clone();
+    let password = payload.password.clone();
     let max_access_count = payload.max_access_count;
     let expiration_date = payload.expiration_date.clone();
     let deletion_date = payload.deletion_date.clone();
@@ -433,12 +434,22 @@ pub async fn post_send_file_v2(
 
     let send_id = Uuid::new_v4().to_string();
     let now = now_rfc3339_millis();
+
+    let password_salt = password
+        .as_deref()
+        .filter(|p| !p.trim().is_empty())
+        .map(|_| new_salt_b64());
+    let password_hash = match (password.as_deref(), password_salt.as_deref()) {
+        (Some(p), Some(salt)) if !p.trim().is_empty() => Some(hash_password(p, salt)?),
+        _ => None,
+    };
+
     let data_str = serde_json::to_string(&data_value).map_err(|_| AppError::Internal)?;
 
     query!(
         &db,
         "INSERT INTO sends (id, user_id, organization_id, type, name, notes, data, key, password_hash, password_salt, password_iter, max_access_count, access_count, created_at, updated_at, expiration_date, deletion_date, disabled, hide_email)
-         VALUES (?1, ?2, NULL, ?3, ?4, ?5, ?6, ?7, NULL, NULL, NULL, ?8, 0, ?9, ?10, ?11, ?12, ?13, ?14)",
+         VALUES (?1, ?2, NULL, ?3, ?4, ?5, ?6, ?7, ?8, ?9, NULL, ?10, 0, ?11, ?12, ?13, ?14, ?15, ?16)",
         send_id,
         claims.sub,
         send_type,
@@ -446,6 +457,8 @@ pub async fn post_send_file_v2(
         notes,
         data_str,
         key,
+        password_hash,
+        password_salt,
         max_access_count,
         now,
         now,

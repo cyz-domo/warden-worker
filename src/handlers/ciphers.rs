@@ -28,6 +28,12 @@ pub struct MoveCiphersRequest {
     folder_id: Option<String>,
 }
 
+fn to_js_val(value: Option<String>) -> worker::wasm_bindgen::JsValue {
+    value
+        .map(Into::into)
+        .unwrap_or(worker::wasm_bindgen::JsValue::NULL)
+}
+
 #[worker::send]
 pub async fn purge_personal_vault(
     claims: Claims,
@@ -264,7 +270,7 @@ pub async fn update_cipher_partial(
     )
     .bind(&[
         favorite.into(),
-        folder_id.clone().into(),
+        to_js_val(folder_id.clone()),
         now.clone().into(),
         id.into(),
         claims.sub.clone().into(),
@@ -422,7 +428,7 @@ async fn update_archived_ciphers(
             "UPDATE ciphers SET archived_at = ?1, updated_at = ?2 WHERE id = ?3 AND user_id = ?4",
         )
         .bind(&[
-            archived_at.clone().into(),
+            to_js_val(archived_at.clone()),
             now.clone().into(),
             id.into(),
             claims.sub.clone().into(),
