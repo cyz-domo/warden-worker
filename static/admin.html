@@ -3,357 +3,2035 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('warden-color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
   <title>Warden 管理后台</title>
   <style>
-    :root{--bg:#f4f6fb;--card:#fff;--line:#dbe3ef;--text:#172033;--muted:#64748b;--sidebar:#111827;--ok:#087443;--err:#b42318}
-    *{box-sizing:border-box}
-    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
-    .layout{display:flex;min-height:100vh}
-    .sidebar{width:220px;flex:0 0 220px;background:var(--sidebar);color:#cbd5e1;display:flex;flex-direction:column;padding:20px 12px;position:sticky;top:0;height:100vh}
-    .brand{font-size:18px;font-weight:700;color:#fff;padding:0 10px 18px;letter-spacing:.3px}
-    .brand small{display:block;font-size:12px;font-weight:400;color:#94a3b8;margin-top:3px}
-    nav{display:flex;flex-direction:column;gap:4px;flex:1}
-    nav button{border:0;background:transparent;color:#cbd5e1;text-align:left;padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer}
-    nav button:hover{background:#1f2937;color:#fff}
-    nav button.active{background:#2563eb;color:#fff}
-    .side-foot{font-size:12px;color:#64748b;padding:10px}
-    main{flex:1;min-width:0;padding:24px 28px 60px}
-    .topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-    h1{font-size:22px;margin:0;flex:1}
-    h2{font-size:16px;margin:0 0 12px}
-    .muted{color:var(--muted)}
-    .card,table,.bar{background:var(--card);border:1px solid var(--line);border-radius:12px}
-    .bar{padding:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .bar input:not([type=number]):not([type=time]):not([type=checkbox]):not([type=file]){flex:1;min-width:200px}
-    .bar select,.bar input[type=number],.bar input[type=time],.bar input[type=file]{flex:0 0 auto;width:auto}
-    .bar label{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
-    input,button,select{font:inherit;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--text)}
-    input[type=checkbox]{padding:0;border:0;width:auto}
-    button{cursor:pointer;background:var(--text);color:#fff;border-color:var(--text)}
-    button.secondary{background:#fff;color:var(--text);border-color:#cbd5e1}
-    button.danger{background:var(--err);border-color:var(--err)}
-    button:disabled{opacity:.55;cursor:not-allowed}
-    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-    .card{padding:16px}
-    .num{font-size:28px;font-weight:700;margin-top:6px}
-    table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden}
-    th,td{text-align:left;padding:11px;border-bottom:1px solid #e5eaf1;vertical-align:top}
-    th{background:#f8fafc;font-weight:600}
-    tr:last-child td{border-bottom:0}
-    section.view{display:none}
-    section.view.active{display:block}
-    .stack{display:flex;flex-direction:column;gap:18px}
-    .ok{color:var(--ok)}
-    .error{color:var(--err);white-space:pre-wrap}
-    .hint{font-size:13px;color:var(--muted);margin:10px 0 0}
-    .notice{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;background:#f8fafc}
-    .drop{border:2px dashed #cbd5e1;border-radius:12px;padding:22px;background:#fff;display:flex;flex-direction:column;gap:10px}
-    .drop strong{font-size:15px}
-    .drop .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    @media (max-width:880px){
-      .layout{flex-direction:column}
-      .sidebar{width:auto;flex:0 0 auto;height:auto;position:static;flex-direction:row;align-items:center;padding:10px;overflow-x:auto}
-      .brand{padding:0 12px}.brand small{display:none}
-      nav{flex-direction:row;flex:1}
-      nav button{white-space:nowrap}
-      .side-foot{display:none}
-      main{padding:16px}
+    :root {
+      --bg-light: #fafafa;
+      --bg-dark: #0b0d12;
+      --sidebar-light: #f4f5f7;
+      --sidebar-dark: #0f1219;
+      --card-light: #ffffff;
+      --card-dark: #12151d;
+      --subtle-light: #f3f4f6;
+      --subtle-dark: #191e2a;
+      --hover-light: #eceef2;
+      --hover-dark: #1e2433;
+      --line-light: #e5e7eb;
+      --line-dark: #232836;
+      --line-strong-light: #d1d5db;
+      --line-strong-dark: #333b4f;
+      --text-light: #111827;
+      --text-dark: #f1f5f9;
+      --muted-light: #525c6f;
+      --muted-dark: #94a3b8;
+      --accent-light: #2563eb;
+      --accent-dark: #60a5fa;
+      --accent-soft-light: #eff6ff;
+      --accent-soft-dark: rgba(96, 165, 250, 0.14);
+      --ok-light: #047857;
+      --ok-dark: #34d399;
+      --ok-soft-light: #ecfdf5;
+      --ok-soft-dark: rgba(52, 211, 153, 0.12);
+      --warn-light: #b45309;
+      --warn-dark: #fbbf24;
+      --warn-soft-light: #fffbeb;
+      --warn-soft-dark: rgba(251, 191, 36, 0.12);
+      --err-light: #b91c1c;
+      --err-dark: #f87171;
+      --err-soft-light: #fef2f2;
+      --err-soft-dark: rgba(248, 113, 113, 0.12);
+      --btn-primary-bg-light: #111827;
+      --btn-primary-bg-dark: #f1f5f9;
+      --btn-primary-fg-light: #ffffff;
+      --btn-primary-fg-dark: #0f172a;
+      --shadow-sm-light: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm-dark: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-lg-light: 0 20px 50px rgba(15, 23, 42, 0.16);
+      --shadow-lg-dark: 0 20px 50px rgba(0, 0, 0, 0.55);
+
+      --bg: var(--bg-light);
+      --sidebar: var(--sidebar-light);
+      --card: var(--card-light);
+      --subtle: var(--subtle-light);
+      --hover: var(--hover-light);
+      --line: var(--line-light);
+      --line-strong: var(--line-strong-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-soft: var(--accent-soft-light);
+      --ok: var(--ok-light);
+      --ok-soft: var(--ok-soft-light);
+      --warn: var(--warn-light);
+      --warn-soft: var(--warn-soft-light);
+      --err: var(--err-light);
+      --err-soft: var(--err-soft-light);
+      --btn-primary-bg: var(--btn-primary-bg-light);
+      --btn-primary-fg: var(--btn-primary-fg-light);
+      --shadow-sm: var(--shadow-sm-light);
+      --shadow-lg: var(--shadow-lg-light);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+      --radius-sm: 7px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --sidebar: var(--sidebar-dark);
+        --card: var(--card-dark);
+        --subtle: var(--subtle-dark);
+        --hover: var(--hover-dark);
+        --line: var(--line-dark);
+        --line-strong: var(--line-strong-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --accent-soft: var(--accent-soft-dark);
+        --ok: var(--ok-dark);
+        --ok-soft: var(--ok-soft-dark);
+        --warn: var(--warn-dark);
+        --warn-soft: var(--warn-soft-dark);
+        --err: var(--err-dark);
+        --err-soft: var(--err-soft-dark);
+        --btn-primary-bg: var(--btn-primary-bg-dark);
+        --btn-primary-fg: var(--btn-primary-fg-dark);
+        --shadow-sm: var(--shadow-sm-dark);
+        --shadow-lg: var(--shadow-lg-dark);
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+      --bg: var(--bg-light);
+      --sidebar: var(--sidebar-light);
+      --card: var(--card-light);
+      --subtle: var(--subtle-light);
+      --hover: var(--hover-light);
+      --line: var(--line-light);
+      --line-strong: var(--line-strong-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-soft: var(--accent-soft-light);
+      --ok: var(--ok-light);
+      --ok-soft: var(--ok-soft-light);
+      --warn: var(--warn-light);
+      --warn-soft: var(--warn-soft-light);
+      --err: var(--err-light);
+      --err-soft: var(--err-soft-light);
+      --btn-primary-bg: var(--btn-primary-bg-light);
+      --btn-primary-fg: var(--btn-primary-fg-light);
+      --shadow-sm: var(--shadow-sm-light);
+      --shadow-lg: var(--shadow-lg-light);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+      --bg: var(--bg-dark);
+      --sidebar: var(--sidebar-dark);
+      --card: var(--card-dark);
+      --subtle: var(--subtle-dark);
+      --hover: var(--hover-dark);
+      --line: var(--line-dark);
+      --line-strong: var(--line-strong-dark);
+      --text: var(--text-dark);
+      --muted: var(--muted-dark);
+      --accent: var(--accent-dark);
+      --accent-soft: var(--accent-soft-dark);
+      --ok: var(--ok-dark);
+      --ok-soft: var(--ok-soft-dark);
+      --warn: var(--warn-dark);
+      --warn-soft: var(--warn-soft-dark);
+      --err: var(--err-dark);
+      --err-soft: var(--err-soft-dark);
+      --btn-primary-bg: var(--btn-primary-bg-dark);
+      --btn-primary-fg: var(--btn-primary-fg-dark);
+      --shadow-sm: var(--shadow-sm-dark);
+      --shadow-lg: var(--shadow-lg-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --sidebar: light-dark(var(--sidebar-light), var(--sidebar-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --subtle: light-dark(var(--subtle-light), var(--subtle-dark));
+        --hover: light-dark(var(--hover-light), var(--hover-dark));
+        --line: light-dark(var(--line-light), var(--line-dark));
+        --line-strong: light-dark(var(--line-strong-light), var(--line-strong-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --ok-soft: light-dark(var(--ok-soft-light), var(--ok-soft-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --warn-soft: light-dark(var(--warn-soft-light), var(--warn-soft-dark));
+        --err: light-dark(var(--err-light), var(--err-dark));
+        --err-soft: light-dark(var(--err-soft-light), var(--err-soft-dark));
+        --btn-primary-bg: light-dark(var(--btn-primary-bg-light), var(--btn-primary-bg-dark));
+        --btn-primary-fg: light-dark(var(--btn-primary-fg-light), var(--btn-primary-fg-dark));
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    code {
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 1px 5px;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 236px;
+      flex: 0 0 236px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-text strong {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand-text span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+    }
+
+    nav button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-weight: 500;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    nav button svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      opacity: 0.85;
+    }
+
+    nav button:hover {
+      background: var(--hover);
+      color: var(--text);
+    }
+
+    nav button.active {
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      outline: 1px solid var(--line);
+    }
+
+    nav button.active svg {
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .theme-toggle {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--line-strong);
+      background: var(--subtle);
+    }
+
+    .theme-toggle-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .theme-toggle svg { width: 15px; height: 15px; }
+
+    .side-note {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    /* Main */
+    main {
+      flex: 1;
+      min-width: 0;
+      padding: 28px 36px 72px;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin: 0;
+      line-height: 1.3;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--subtle);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      max-width: 420px;
+      overflow-wrap: anywhere;
+    }
+
+    .status-pill:empty { display: none; }
+    .status-pill.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+    .status-pill.error { background: var(--err-soft); color: var(--err); border-color: transparent; }
+    .status-pill.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+
+    h2 {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .muted { color: var(--muted); }
+    .hint { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; line-height: 1.55; }
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-header p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 30px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* D1 usage */
+    .usage-summary {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .usage-total {
+      font-size: 18px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .usage-total span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .usage-pct {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 260ms ease;
+    }
+
+    .progress-fill.warn { background: var(--warn); }
+    .progress-fill.err { background: var(--err); }
+
+    .usage-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px 20px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .usage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .usage-item:last-child { border-bottom: 0; }
+    .usage-item-name { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .usage-item-bytes { font-variant-numeric: tabular-nums; font-weight: 500; flex: 0 0 auto; }
+
+    /* Callouts */
+    .banner {
+      border-radius: var(--radius-md);
+      padding: 12px 15px;
+      font-size: 13px;
+      line-height: 1.55;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      color: var(--text);
+    }
+
+    .banner.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+    .banner.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+    .banner.err { background: var(--err-soft); border-color: transparent; color: var(--err); }
+    .banner.accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+
+    .banner strong { font-weight: 600; }
+
+    /* Forms & Inputs */
+    .inline-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .inline-form input[type="email"] {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      grid-column: 1 / -1;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .form-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="time"],
+    input:not([type]),
+    select {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      font-weight: 500;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.88; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--line-strong);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      opacity: 1;
+      background: var(--subtle);
+    }
+
+    button.danger {
+      background: var(--err);
+      color: #fff;
+      border-color: var(--err);
+    }
+
+    button.danger-ghost {
+      background: transparent;
+      color: var(--err);
+      border-color: var(--line);
+    }
+
+    button.danger-ghost:hover:not(:disabled) {
+      opacity: 1;
+      background: var(--err-soft);
+      border-color: transparent;
+    }
+
+    button.sm {
+      padding: 5px 10px;
+      font-size: 12.5px;
+      border-radius: 6px;
+    }
+
+    /* Tables */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      max-inline-size: 100%;
+    }
+
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--subtle);
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 12.5px;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: var(--subtle); }
+
+    .cell-truncate {
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cell-error {
+      color: var(--err);
+      max-width: 300px;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--muted);
+      padding: 32px 16px;
+      font-size: 13px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      background: var(--subtle);
+      color: var(--muted);
+    }
+
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.err { background: var(--err-soft); color: var(--err); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--line-strong);
+      border-radius: var(--radius-lg);
+      padding: 26px 24px;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .dropzone.dragging {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dropzone-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .dropzone-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    .dropzone-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .file-meta {
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--subtle);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-family: var(--font-mono);
+    }
+
+    /* Views */
+    section.view { display: none; }
+    section.view.active { display: block; }
+
+    /* Modal Dialog */
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      max-width: 440px;
+      width: calc(100% - 32px);
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--shadow-lg);
+    }
+
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    dialog h1 {
+      font-size: 17px;
+      font-weight: 650;
+      margin: 0;
+    }
+
+    dialog p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    dialog .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 880px) {
+      .layout { flex-direction: column; }
+      .sidebar {
+        width: auto;
+        flex: 0 0 auto;
+        height: auto;
+        position: static;
+        flex-direction: row;
+        align-items: center;
+        padding: 10px 12px;
+        gap: 10px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        overflow-x: auto;
+      }
+      .brand-text span, .side-note { display: none; }
+      nav { flex-direction: row; flex: 1; }
+      nav button { white-space: nowrap; padding: 7px 10px; }
+      .sidebar-footer { border-top: 0; padding-top: 0; flex: 0 0 auto; }
+      .theme-toggle { width: auto; padding: 6px 10px; }
+      .theme-toggle-state { display: none; }
+      main { padding: 20px 16px 56px; }
+      .form-grid, .field-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="layout">
     <aside class="sidebar">
-      <div class="brand">Warden<small>管理后台</small></div>
-      <nav id="nav">
-        <button data-view="dashboard" class="active">概览</button>
-        <button data-view="allowlist">注册白名单</button>
-        <button data-view="channels">备份通道</button>
-        <button data-view="runs">运行记录</button>
-        <button data-view="restore">恢复与导入</button>
-        <button data-view="users">用户</button>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <div class="brand-text">
+          <strong>Warden</strong>
+          <span>管理后台</span>
+        </div>
+      </div>
+
+      <nav id="nav" aria-label="后台导航">
+        <button type="button" data-view="dashboard" class="active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          概览
+        </button>
+        <button type="button" data-view="allowlist">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
+          注册白名单
+        </button>
+        <button type="button" data-view="channels">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          备份通道
+        </button>
+        <button type="button" data-view="runs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          运行记录
+        </button>
+        <button type="button" data-view="restore">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3-3 3 3"/></svg>
+          恢复与导入
+        </button>
+        <button type="button" data-view="users">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          用户
+        </button>
       </nav>
-      <div class="side-foot">仅管理员登录会话可访问</div>
+
+      <div class="sidebar-footer">
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="切换浅色或深色主题">
+          <span class="theme-toggle-inner">
+            <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <span id="themeLabel">深色模式</span>
+          </span>
+          <span id="themeState" class="muted theme-toggle-state">跟随系统</span>
+        </button>
+        <div class="side-note">仅管理员会话可访问</div>
+      </div>
     </aside>
+
     <main>
-      <div class="topbar"><h1 id="viewTitle">概览</h1><span id="msg"></span><button class="secondary" onclick="loadAll()">刷新数据</button></div>
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="viewTitle">概览</h1>
+          <p id="viewSubtitle" class="subtitle">实例运行状态与存储配额</p>
+        </div>
+        <div class="topbar-right">
+          <span id="msg" class="status-pill" role="status" aria-live="polite"></span>
+          <button type="button" id="refreshBtn" class="secondary">刷新数据</button>
+        </div>
+      </header>
 
       <section class="view active" id="view-dashboard">
-        <div class="cards">
-          <div class="card">用户总数<div class="num" id="users">-</div></div>
-          <div class="card">已启用验证器 App<div class="num" id="totp">-</div></div>
-          <div class="card">白名单记录<div class="num" id="allowlist">-</div></div>
-          <div class="card">启用白名单<div class="num" id="enabled">-</div></div>
+        <div class="stack">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">用户总数</div>
+              <div class="kpi-value" id="users">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">已启用验证器 App</div>
+              <div class="kpi-value" id="totp">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">白名单记录</div>
+              <div class="kpi-value" id="allowlist">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">已启用白名单</div>
+              <div class="kpi-value" id="enabled">-</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>D1 数据库用量</h2>
+                <p>基于内容字段字节估算（Cloudflare D1 免费配额参考 500 MiB）</p>
+              </div>
+              <span id="usageMeta" class="badge">加载中…</span>
+            </div>
+            <div class="usage-summary">
+              <div class="usage-total"><span id="usageUsed" style="font-size:18px;font-weight:650;color:var(--text)">-</span> <span id="usageMax">/ 500 MiB</span></div>
+              <div id="usagePct" class="usage-pct">-</div>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="D1 存储用量" aria-valuemin="0" aria-valuemax="100" id="usageBarTrack">
+              <div id="usageBarFill" class="progress-fill"></div>
+            </div>
+            <ul id="usageItems" class="usage-list"></ul>
+          </div>
+
+          <div class="banner">
+            从左侧切换功能模块；配置定时加密备份或执行恢复前，请确保已设置 Worker Secret <code>BACKUP_ENC_KEY</code>（<code>openssl rand -base64 32</code>）。
+          </div>
         </div>
-        <p class="hint">左侧选择功能；备份与恢复需要先配置 <code>BACKUP_ENC_KEY</code>。</p>
       </section>
 
       <section class="view" id="view-allowlist">
-        <h2>注册邮箱白名单</h2>
-        <div class="bar"><input id="email" type="email" placeholder="user@example.com"><button onclick="addEmail()">添加/更新</button></div>
-        <p class="hint">表为空时允许所有邮箱注册；有记录时仅启用项可注册。</p>
-        <table><thead><tr><th>邮箱</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead><tbody id="allowlistRows"></tbody></table>
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>添加或更新邮箱</h2>
+                <p>白名单为空时允许所有邮箱注册；存在任意记录后仅「启用」状态的邮箱可注册。</p>
+              </div>
+            </div>
+            <div class="inline-form">
+              <input id="email" type="email" placeholder="user@example.com" autocomplete="off" aria-label="白名单邮箱">
+              <button type="button" id="addEmailBtn">添加 / 更新</button>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="注册白名单">
+              <table>
+                <thead>
+                  <tr><th>邮箱</th><th>状态</th><th>更新时间</th><th>操作</th></tr>
+                </thead>
+                <tbody id="allowlistRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="view" id="view-channels">
-        <h2>加密备份（WebDAV）</h2>
-        <p class="muted" id="backupKeyHint">正在检查备份密钥…</p>
-        <div class="bar">
-          <input id="chName" placeholder="通道名称">
-          <input id="chUrl" placeholder="https://dav.example.com/path/to/warden/">
-          <input id="chUser" placeholder="用户名（可选）">
-          <input id="chPass" type="password" placeholder="密码（编辑时留空表示不修改）">
-          <select id="chCadence" title="备份频次" onchange="syncCadence()"><option value="off">不自动备份</option><option value="daily">每天</option><option value="weekly">每周</option></select>
-          <input id="chTime" type="time" value="03:00" title="备份时间">
-          <select id="chWeekday" title="每周备份的星期"><option value="0">周日</option><option value="1" selected>周一</option><option value="2">周二</option><option value="3">周三</option><option value="4">周四</option><option value="5">周五</option><option value="6">周六</option></select>
-          <input id="chOffset" type="number" value="480" min="-720" max="840" title="UTC 偏移（分钟）" placeholder="UTC 偏移分钟">
-          <input id="chKeep" type="number" value="7" min="1" max="100" title="保留份数" placeholder="保留份数">
-          <label class="muted"><input id="chEnabled" type="checkbox" checked> 启用</label>
-          <button onclick="saveChannel()">保存通道</button>
-          <button class="secondary" onclick="resetChannelForm()">清空表单</button>
+        <div class="stack">
+          <div id="backupKeyHint" class="banner">正在检查备份密钥…</div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="channelFormTitle">新增 WebDAV 备份通道</h2>
+                <p>备份文件在 Worker 内使用 AES-256-GCM 加密后上传；计划时间按 UTC 偏移计算，不处理夏令时。</p>
+              </div>
+              <span id="editingBadge" class="badge accent" hidden>编辑模式</span>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="chName">通道名称</label>
+                <input id="chName" type="text" placeholder="例如：坚果云主力备份">
+              </div>
+              <div class="field">
+                <label for="chUrl">WebDAV 目录地址（HTTPS）</label>
+                <input id="chUrl" type="text" class="mono" placeholder="https://dav.example.com/dav/warden/">
+              </div>
+              <div class="field">
+                <label for="chUser">用户名（可选）</label>
+                <input id="chUser" type="text" placeholder="WebDAV 登录账号" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="chPass">密码 / 应用密码</label>
+                <input id="chPass" type="password" placeholder="编辑时留空表示不修改" autocomplete="new-password">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="chCadence">备份频次</label>
+                  <select id="chCadence">
+                    <option value="off">不自动备份</option>
+                    <option value="daily" selected>每天</option>
+                    <option value="weekly">每周</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="chTime">执行时间</label>
+                  <input id="chTime" type="time" value="03:00">
+                </div>
+                <div class="field" id="chWeekdayField" hidden>
+                  <label for="chWeekday">星期</label>
+                  <select id="chWeekday">
+                    <option value="0">周日</option>
+                    <option value="1" selected>周一</option>
+                    <option value="2">周二</option>
+                    <option value="3">周三</option>
+                    <option value="4">周四</option>
+                    <option value="5">周五</option>
+                    <option value="6">周六</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="chOffset">UTC 偏移（分钟，北京时间为 480）</label>
+                <input id="chOffset" type="number" value="480" min="-720" max="840" class="tabular">
+              </div>
+              <div class="field">
+                <label for="chKeep">保留份数（1–100）</label>
+                <input id="chKeep" type="number" value="7" min="1" max="100" class="tabular">
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <label class="check-label"><input id="chEnabled" type="checkbox" checked> 启用此通道</label>
+              <div class="form-actions-right">
+                <button type="button" id="resetChannelBtn" class="secondary">清空表单</button>
+                <button type="button" id="saveChannelBtn">保存通道</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="备份通道列表">
+              <table>
+                <thead>
+                  <tr><th>名称</th><th>WebDAV 地址</th><th>计划</th><th>保留</th><th>上次运行</th><th>状态</th><th>操作</th></tr>
+                </thead>
+                <tbody id="channelRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <p class="hint">点击通道行中的「文件」会跳转到「恢复与导入」查看远程备份列表。</p>
         </div>
-        <p class="hint">备份文件在 Worker 内加密后上传；恢复前会自动上传一份当前状态快照。计划时间按 UTC 偏移计算，不处理夏令时。</p>
-        <table><thead><tr><th>名称</th><th>WebDAV</th><th>计划</th><th>保留</th><th>上次运行</th><th>状态</th><th>操作</th></tr></thead><tbody id="channelRows"></tbody></table>
-        <p class="hint">在通道行点击“文件”会跳到「恢复与导入」，可查看远程备份并执行恢复或删除。</p>
       </section>
 
       <section class="view" id="view-runs">
-        <div class="bar"><button class="secondary" onclick="loadRuns()">刷新运行记录</button><span id="runsHint" class="muted">最近 50 条</span></div>
-        <table><thead><tr><th>开始时间</th><th>通道</th><th>触发</th><th>状态</th><th>文件</th><th>错误</th></tr></thead><tbody id="runRows"></tbody></table>
+        <div class="stack">
+          <div class="table-card">
+            <div class="card-header" style="padding:14px 16px;margin:0;border-bottom:1px solid var(--line)">
+              <span id="runsHint" class="muted" style="font-size:13px">最近 50 条记录</span>
+              <button type="button" id="refreshRunsBtn" class="secondary sm">刷新运行记录</button>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="运行记录">
+              <table>
+                <thead>
+                  <tr><th>开始时间</th><th>通道</th><th>触发</th><th>状态</th><th>文件</th><th>错误信息</th></tr>
+                </thead>
+                <tbody id="runRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section class="view" id="view-restore">
         <div class="stack">
-          <div class="notice">
-            <label style="display:flex;align-items:center;gap:8px">
+          <div class="banner warn">
+            <label class="check-label" style="color:inherit;font-weight:500">
               <input id="clearTwoFactor" type="checkbox">
               恢复后清除所有账户的二步验证（App 验证码与安全密钥）
             </label>
-            <p class="muted" style="margin:6px 0 0">二步验证密钥用 <code>TWO_FACTOR_ENC_KEY</code> 单独加密：如果备份来自另一个部署且密钥不同，导入后 App 验证码无法通过。勾选后会同时删除 TOTP 验证器、WebAuthn 安全密钥、恢复码和待用挑战，各账户用密码登录后再重新绑定，同时撤销记住设备。</p>
+            <p style="margin:6px 0 0 23px;font-size:12.5px;opacity:.92">
+              二步验证密钥由 <code>TWO_FACTOR_ENC_KEY</code> 单独加密：若备份来自另一个密钥不同的部署，导入后原验证码将无法通过。勾选后会同时清除 TOTP、WebAuthn 安全密钥、恢复码和记住设备。
+            </p>
           </div>
-          <div class="drop">
-            <strong>导入离线备份包（.enc）</strong>
-            <p class="muted" style="margin:0">直接选择本地的 <code>warden-*.enc</code> 文件恢复数据。文件必须由使用同一个 <code>BACKUP_ENC_KEY</code> 的部署生成；恢复会覆盖全部用户、密码项和设置，且不会自动上传快照。</p>
-            <div class="row"><input id="importFile" type="file" accept=".enc,application/json"><button onclick="importBackup()">导入并恢复</button></div>
-            <p class="muted" style="margin:0">建议先在「备份通道」点“立即备份”保留当前状态。单文件上限 24 MiB；导入会记录到运行记录。</p>
+
+          <div id="dropzone" class="dropzone">
+            <p class="dropzone-title">导入离线备份包（.enc）</p>
+            <p class="dropzone-desc">拖拽 <code>warden-*.enc</code> 到此处，或点击下方选择文件。文件须由同一 <code>BACKUP_ENC_KEY</code> 生成；单文件上限 24 MiB，恢复会覆盖全部数据且不会自动上传快照。</p>
+            <div class="dropzone-row">
+              <input id="importFile" type="file" accept=".enc,application/json">
+              <span id="selectedFileMeta" class="file-meta" hidden></span>
+              <button type="button" id="importBackupBtn">导入并恢复</button>
+            </div>
           </div>
-          <div>
-            <h2>远程备份文件 <span id="filesChannel" class="muted"></span></h2>
-            <p class="hint" id="filesHint">在「备份通道」里点“文件”选择一个通道。</p>
-            <table><thead><tr><th>文件</th><th>操作</th></tr></thead><tbody id="fileRows"></tbody></table>
+
+          <div class="table-card">
+            <div class="card-header" style="padding:16px;margin:0;border-bottom:1px solid var(--line)">
+              <div>
+                <h2>远程备份文件 <span id="filesChannel" class="muted" style="font-weight:400"></span></h2>
+                <p id="filesHint">在「备份通道」中点击「文件」选择一个通道。</p>
+              </div>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="远程备份文件">
+              <table>
+                <thead><tr><th>文件名</th><th>操作</th></tr></thead>
+                <tbody id="fileRows"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="view" id="view-users">
-        <h2>用户</h2>
-        <table><thead><tr><th>邮箱</th><th>名称</th><th>注册时间</th><th>验证器 App</th></tr></thead><tbody id="userRows"></tbody></table>
+        <div class="table-card">
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="用户列表">
+            <table>
+              <thead><tr><th>邮箱</th><th>名称</th><th>注册时间</th><th>验证器 App</th></tr></thead>
+              <tbody id="userRows"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle" closedby="closerequest">
+    <h1 id="confirmTitle">确认操作</h1>
+    <p id="confirmBody"></p>
+    <label id="confirmAckWrap" class="check-label" hidden>
+      <input id="confirmAck" type="checkbox">
+      <span id="confirmAckLabel">我确认要覆盖当前全部用户、密码项和设置</span>
+    </label>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="secondary" autofocus>取消</button>
+      <button type="submit" value="confirm" id="confirmSubmitBtn" class="danger">确认</button>
+    </form>
+  </dialog>
+
   <script>
     const $ = id => document.getElementById(id);
-    const views = { dashboard: '概览', allowlist: '注册白名单', channels: '备份通道', runs: '运行记录', restore: '恢复与导入', users: '用户' };
-    const headers = () => ({ 'Content-Type': 'application/json' });
-    const escapeText = value => String(value ?? '');
+
+    const VIEW_META = {
+      dashboard: { title: '概览', subtitle: '实例运行状态与存储配额' },
+      allowlist: { title: '注册白名单', subtitle: '控制允许注册新账号的邮箱列表' },
+      channels: { title: '备份通道', subtitle: '管理 WebDAV 定时加密备份通道' },
+      runs: { title: '运行记录', subtitle: '查看定时、手动与恢复任务执行历史' },
+      restore: { title: '恢复与导入', subtitle: '从远程备份或本地离线包恢复数据' },
+      users: { title: '用户', subtitle: '当前实例的已注册账户' },
+    };
+
+    const THEME_KEY = 'warden-color-scheme';
+    const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function storedTheme() {
+      try {
+        const value = localStorage.getItem(THEME_KEY);
+        return value === 'light' || value === 'dark' ? value : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function effectiveTheme() {
+      return storedTheme() || (mediaDark.matches ? 'dark' : 'light');
+    }
+
+    function applyThemeUI() {
+      const stored = storedTheme();
+      const current = effectiveTheme();
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (meta) meta.content = stored || 'light dark';
+      const isDark = current === 'dark';
+      $('themeIconSun').hidden = isDark;
+      $('themeIconMoon').hidden = !isDark;
+      $('themeLabel').textContent = isDark ? '切换浅色' : '切换深色';
+      $('themeState').textContent = stored ? '已固定' : '跟随系统';
+    }
+
+    function toggleTheme() {
+      const systemTheme = mediaDark.matches ? 'dark' : 'light';
+      const target = effectiveTheme() === 'dark' ? 'light' : 'dark';
+      try {
+        if (target === systemTheme) {
+          localStorage.removeItem(THEME_KEY);
+        } else {
+          localStorage.setItem(THEME_KEY, target);
+        }
+      } catch {}
+      applyThemeUI();
+    }
+
+    $('themeToggle').addEventListener('click', toggleTheme);
+    mediaDark.addEventListener('change', applyThemeUI);
+    window.addEventListener('storage', event => {
+      if (event.key === THEME_KEY) applyThemeUI();
+    });
+    applyThemeUI();
+
+    /* Native accessible confirm dialog */
+    const confirmDialog = $('confirmDialog');
+    const confirmAck = $('confirmAck');
+    const confirmSubmitBtn = $('confirmSubmitBtn');
+    let confirmResolver = null;
+
+    confirmAck.addEventListener('change', () => {
+      confirmSubmitBtn.disabled = !confirmAck.checked;
+    });
+
+    confirmDialog.addEventListener('close', () => {
+      const accepted = confirmDialog.returnValue === 'confirm';
+      confirmDialog.returnValue = '';
+      if (confirmResolver) {
+        const resolve = confirmResolver;
+        confirmResolver = null;
+        resolve(accepted);
+      }
+    });
+
+    function askConfirm({ title, body, confirmText = '确认', danger = true, requireAck = false, ackText = '' }) {
+      $('confirmTitle').textContent = title;
+      $('confirmBody').textContent = body;
+      confirmSubmitBtn.textContent = confirmText;
+      confirmSubmitBtn.className = danger ? 'danger' : '';
+      $('confirmAckWrap').hidden = !requireAck;
+      confirmAck.checked = false;
+      if (requireAck && ackText) $('confirmAckLabel').textContent = ackText;
+      confirmSubmitBtn.disabled = requireAck;
+      return new Promise(resolve => {
+        confirmResolver = resolve;
+        confirmDialog.showModal();
+      });
+    }
+
+    /* API helper */
     async function api(path, options = {}) {
-      const response = await fetch(path, { ...options, headers: { ...headers(), ...(options.headers || {}) } });
+      const response = await fetch(path, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      });
       const text = await response.text();
       let data = {};
-      try { data = JSON.parse(text); } catch {}
+      try { data = text ? JSON.parse(text) : {}; } catch {}
       if (!response.ok) throw Error(data.error || `HTTP ${response.status}`);
       return data;
     }
-    function message(text, ok = false) { $('msg').textContent = text; $('msg').className = ok ? 'ok' : 'error'; }
-    function cell(row, value) { const element = document.createElement('td'); element.textContent = escapeText(value); row.appendChild(element); return element; }
-    function button(label, className, action) { const element = document.createElement('button'); element.textContent = label; element.className = className; element.addEventListener('click', action); return element; }
+
+    function setStatus(text, tone = '') {
+      const el = $('msg');
+      el.textContent = text;
+      el.className = tone ? `status-pill ${tone}` : 'status-pill';
+    }
+
+    function formatBytes(bytes) {
+      const value = Number(bytes) || 0;
+      if (value < 1024) return `${value} B`;
+      if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KiB`;
+      return `${(value / (1024 * 1024)).toFixed(2)} MiB`;
+    }
+
+    function ts(value) {
+      if (!value) return '-';
+      const date = new Date(Number(value) * 1000);
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+    }
+
+    function isoTs(value) {
+      if (!value) return '-';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+    }
+
+    function utcLabel(minutes) {
+      const sign = minutes >= 0 ? '+' : '-';
+      const absolute = Math.abs(minutes);
+      return `UTC${sign}${String(Math.floor(absolute / 60)).padStart(2, '0')}:${String(absolute % 60).padStart(2, '0')}`;
+    }
+
+    function cell(row, value, className = '') {
+      const td = document.createElement('td');
+      td.textContent = String(value ?? '');
+      if (className) td.className = className;
+      row.appendChild(td);
+      return td;
+    }
+
+    function badge(text, tone = '') {
+      const span = document.createElement('span');
+      span.className = tone ? `badge ${tone}` : 'badge';
+      span.textContent = text;
+      return span;
+    }
+
+    function actionBtn(label, className, onClick) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.textContent = label;
+      el.className = `sm ${className}`;
+      el.addEventListener('click', onClick);
+      return el;
+    }
+
+    function emptyRow(body, colSpan, text) {
+      const row = document.createElement('tr');
+      row.className = 'empty-row';
+      const td = cell(row, text);
+      td.colSpan = colSpan;
+      body.appendChild(row);
+    }
+
     function showView(name) {
-      for (const section of document.querySelectorAll('section.view')) section.classList.toggle('active', section.id === `view-${name}`);
-      for (const item of document.querySelectorAll('#nav button')) item.classList.toggle('active', item.dataset.view === name);
-      $('viewTitle').textContent = views[name] || name;
+      for (const section of document.querySelectorAll('section.view')) {
+        section.classList.toggle('active', section.id === `view-${name}`);
+      }
+      for (const item of document.querySelectorAll('#nav button')) {
+        item.classList.toggle('active', item.dataset.view === name);
+      }
+      const meta = VIEW_META[name] || { title: name, subtitle: '' };
+      $('viewTitle').textContent = meta.title;
+      $('viewSubtitle').textContent = meta.subtitle;
       if (name === 'channels' || name === 'restore') loadBackup();
       if (name === 'runs') loadRuns();
       if (name === 'dashboard' || name === 'allowlist' || name === 'users') loadAll();
     }
-    for (const item of document.querySelectorAll('#nav button')) item.addEventListener('click', () => showView(item.dataset.view));
 
-    function renderAllowlist(items) {
-      const body = $('allowlistRows'); body.replaceChildren();
-      for (const item of items) { const row = document.createElement('tr'); cell(row, item.email); cell(row, item.enabled ? '启用' : '禁用'); cell(row, item.updated_at);
-        const actions = document.createElement('td'); actions.append(button(item.enabled ? '禁用' : '启用', 'secondary', () => toggle(item.email, !item.enabled)), document.createTextNode(' '), button('删除', 'danger', () => removeEmail(item.email))); row.appendChild(actions); body.appendChild(row); }
+    for (const item of document.querySelectorAll('#nav button')) {
+      item.addEventListener('click', () => showView(item.dataset.view));
     }
-    function renderUsers(items) {
-      const body = $('userRows'); body.replaceChildren();
-      for (const item of items) { const row = document.createElement('tr'); cell(row, item.email); cell(row, item.name); cell(row, item.created_at); cell(row, item.two_factor_enabled ? '已启用' : '未启用'); body.appendChild(row); }
-    }
-    let editingChannelId = null;
-    let channelsById = new Map();
-    let filesChannelId = null;
-    function ts(value) { return value ? new Date(Number(value) * 1000).toLocaleString() : '-'; }
-    function utcLabel(minutes) { const sign = minutes >= 0 ? '+' : '-'; const absolute = Math.abs(minutes); return `UTC${sign}${String(Math.floor(absolute / 60)).padStart(2, '0')}:${String(absolute % 60).padStart(2, '0')}`; }
-    function scheduleText(channel) {
-      if (!channel.enabled || channel.cadence === 'off') return '不自动';
-      if (channel.cadence === 'daily') return `每天 ${channel.time} (${utcLabel(channel.utcOffsetMinutes)})`;
-      return `每周${['日', '一', '二', '三', '四', '五', '六'][channel.weekday] || '一'} ${channel.time} (${utcLabel(channel.utcOffsetMinutes)})`;
-    }
-    function renderChannels(items, encryptionReady) {
-      channelsById = new Map(items.map(item => [item.id, item]));
-      const hint = $('backupKeyHint');
-      hint.textContent = encryptionReady
-        ? 'BACKUP_ENC_KEY 已配置，备份文件与 WebDAV 密码均加密存储。'
-        : '未配置 BACKUP_ENC_KEY：保存 WebDAV 密码和运行备份会失败。请先执行 wrangler secret put BACKUP_ENC_KEY 并填入 openssl rand -base64 32 的输出。';
-      hint.className = encryptionReady ? 'muted' : 'error';
-      const body = $('channelRows'); body.replaceChildren();
-      if (!items.length) { const row = document.createElement('tr'); const empty = cell(row, '暂无备份通道'); empty.colSpan = 7; body.appendChild(row); return; }
-      for (const channel of items) {
-        const row = document.createElement('tr');
-        cell(row, channel.name); cell(row, channel.url); cell(row, scheduleText(channel)); cell(row, channel.keepCount); cell(row, ts(channel.lastRunAt));
-        const status = cell(row, channel.lastStatus === 'success' ? '成功' : channel.lastStatus === 'error' ? '失败' : '尚未运行');
-        if (channel.lastError) status.title = channel.lastError;
-        const actions = document.createElement('td');
-        actions.append(
-          button('测试', 'secondary', () => testChannel(channel.id)), document.createTextNode(' '),
-          button('立即备份', 'secondary', () => runChannel(channel)), document.createTextNode(' '),
-          button('文件', 'secondary', () => loadFiles(channel.id, channel.name)), document.createTextNode(' '),
-          button('编辑', 'secondary', () => editChannel(channel)), document.createTextNode(' '),
-          button('删除', 'danger', () => removeChannel(channel))
-        );
-        row.appendChild(actions); body.appendChild(row);
+
+    /* Renderers */
+    function renderUsage(data) {
+      const total = Number(data?.totalBytes) || 0;
+      const max = Number(data?.maxBytes) || 500 * 1024 * 1024;
+      const pct = Math.max(0, Math.min(100, Number(data?.totalPercent) || 0));
+      $('usageUsed').textContent = formatBytes(total);
+      $('usageMax').textContent = `/ ${formatBytes(max)}`;
+      $('usagePct').textContent = `${pct.toFixed(pct < 1 ? 2 : 1)}%`;
+      $('usageBarTrack').setAttribute('aria-valuenow', String(Math.round(pct)));
+      const fill = $('usageBarFill');
+      fill.style.width = `${Math.max(pct, total > 0 ? 1 : 0)}%`;
+      fill.className = pct >= 85 ? 'progress-fill err' : pct >= 65 ? 'progress-fill warn' : 'progress-fill';
+      const meta = $('usageMeta');
+      meta.textContent = pct >= 85 ? '空间紧张' : pct >= 65 ? '留意容量' : '充裕';
+      meta.className = pct >= 85 ? 'badge err' : pct >= 65 ? 'badge warn' : 'badge ok';
+
+      const list = $('usageItems');
+      list.replaceChildren();
+      const items = (data?.items || []).slice(0, 8);
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.className = 'usage-item';
+        const name = document.createElement('span');
+        name.className = 'usage-item-name';
+        name.textContent = item.name || item.key;
+        name.title = item.name || item.key;
+        const size = document.createElement('span');
+        size.className = 'usage-item-bytes';
+        size.textContent = formatBytes(item.bytes);
+        li.append(name, size);
+        list.appendChild(li);
       }
     }
-    function renderRuns(items) {
-      const body = $('runRows'); body.replaceChildren();
-      if (!items.length) { const row = document.createElement('tr'); const empty = cell(row, '暂无运行记录'); empty.colSpan = 6; body.appendChild(row); return; }
-      for (const run of items) {
+
+    function renderAllowlist(items) {
+      const body = $('allowlistRows');
+      body.replaceChildren();
+      if (!items.length) {
+        emptyRow(body, 4, '当前白名单为空（允许所有邮箱注册）');
+        return;
+      }
+      for (const item of items) {
         const row = document.createElement('tr');
-        cell(row, ts(run.started_at));
-        cell(row, run.channel_id ? (channelsById.get(run.channel_id)?.name || run.channel_id) : '本地文件');
-        cell(row, run.trigger === 'scheduled' ? '定时' : run.trigger === 'restore' ? '远程恢复' : run.trigger === 'import' ? '离线导入' : '手动');
-        cell(row, run.status === 'success' ? '成功' : run.status === 'running' ? '进行中' : '失败');
-        cell(row, run.file_name || '');
-        const error = cell(row, run.error || ''); error.className = 'error';
+        cell(row, item.email, 'mono');
+        const statusCell = document.createElement('td');
+        statusCell.appendChild(badge(item.enabled ? '启用' : '禁用', item.enabled ? 'ok' : ''));
+        row.appendChild(statusCell);
+        cell(row, isoTs(item.updated_at), 'tabular muted');
+        const actionsCell = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'actions';
+        wrap.append(
+          actionBtn(item.enabled ? '禁用' : '启用', 'secondary', () => toggleEmail(item.email, !item.enabled)),
+          actionBtn('删除', 'danger-ghost', () => removeEmail(item.email)),
+        );
+        actionsCell.appendChild(wrap);
+        row.appendChild(actionsCell);
         body.appendChild(row);
       }
     }
+
+    function renderUsers(items) {
+      const body = $('userRows');
+      body.replaceChildren();
+      if (!items.length) {
+        emptyRow(body, 4, '暂无用户');
+        return;
+      }
+      for (const item of items) {
+        const row = document.createElement('tr');
+        cell(row, item.email, 'mono');
+        cell(row, item.name || '-', item.name ? '' : 'muted');
+        cell(row, isoTs(item.created_at), 'tabular muted');
+        const tfaCell = document.createElement('td');
+        tfaCell.appendChild(badge(item.two_factor_enabled ? '已启用' : '未启用', item.two_factor_enabled ? 'ok' : ''));
+        row.appendChild(tfaCell);
+        body.appendChild(row);
+      }
+    }
+
+    let editingChannelId = null;
+    let channelsById = new Map();
+    let filesChannelId = null;
+
+    function scheduleText(channel) {
+      if (!channel.enabled || channel.cadence === 'off') return '不自动';
+      if (channel.cadence === 'daily') return `每天 ${channel.time} (${utcLabel(channel.utcOffsetMinutes)})`;
+      const days = ['日', '一', '二', '三', '四', '五', '六'];
+      return `每周${days[channel.weekday] || '一'} ${channel.time} (${utcLabel(channel.utcOffsetMinutes)})`;
+    }
+
+    function renderChannels(items, encryptionReady) {
+      channelsById = new Map(items.map(item => [item.id, item]));
+      const hint = $('backupKeyHint');
+      if (encryptionReady) {
+        hint.textContent = 'BACKUP_ENC_KEY 已就绪：备份文件与 WebDAV 密码均使用 AES-256-GCM 加密存储。';
+        hint.className = 'banner ok';
+      } else {
+        hint.textContent = '未配置 BACKUP_ENC_KEY：保存 WebDAV 密码与运行备份会失败。请先执行 wrangler secret put BACKUP_ENC_KEY 并填入 openssl rand -base64 32 的输出。';
+        hint.className = 'banner err';
+      }
+
+      const body = $('channelRows');
+      body.replaceChildren();
+      if (!items.length) {
+        emptyRow(body, 7, '暂无备份通道，可在上方表单添加');
+        return;
+      }
+      for (const channel of items) {
+        const row = document.createElement('tr');
+        cell(row, channel.name);
+        const urlTd = cell(row, channel.url, 'mono cell-truncate muted');
+        urlTd.title = channel.url;
+        cell(row, scheduleText(channel), 'tabular');
+        cell(row, channel.keepCount, 'tabular');
+        cell(row, ts(channel.lastRunAt), 'tabular muted');
+
+        const statusTd = document.createElement('td');
+        const statusTone = channel.lastStatus === 'success' ? 'ok' : channel.lastStatus === 'error' ? 'err' : '';
+        const statusLabel = channel.lastStatus === 'success' ? '成功' : channel.lastStatus === 'error' ? '失败' : '未运行';
+        const statusBadge = badge(statusLabel, statusTone);
+        if (channel.lastError) statusBadge.title = channel.lastError;
+        statusTd.appendChild(statusBadge);
+        row.appendChild(statusTd);
+
+        const actionsTd = document.createElement('td');
+        const wrap = document.createElement('div');
+        wrap.className = 'actions';
+        wrap.append(
+          actionBtn('测试', 'secondary', () => testChannel(channel.id)),
+          actionBtn('立即备份', 'secondary', () => runChannel(channel)),
+          actionBtn('文件', 'secondary', () => loadFiles(channel.id, channel.name)),
+          actionBtn('编辑', 'secondary', () => editChannel(channel)),
+          actionBtn('删除', 'danger-ghost', () => removeChannel(channel)),
+        );
+        actionsTd.appendChild(wrap);
+        row.appendChild(actionsTd);
+        body.appendChild(row);
+      }
+    }
+
+    function renderRuns(items) {
+      const body = $('runRows');
+      body.replaceChildren();
+      $('runsHint').textContent = items.length ? `共显示最近 ${items.length} 条记录` : '最近 50 条记录';
+      if (!items.length) {
+        emptyRow(body, 6, '暂无运行记录');
+        return;
+      }
+      const triggerMap = { scheduled: '定时', restore: '远程恢复', import: '离线导入', manual: '手动' };
+      for (const run of items) {
+        const row = document.createElement('tr');
+        cell(row, ts(run.started_at), 'tabular muted');
+        cell(row, run.channel_id ? (channelsById.get(run.channel_id)?.name || run.channel_id) : '本地文件');
+        const trigTd = document.createElement('td');
+        trigTd.appendChild(badge(triggerMap[run.trigger] || '手动'));
+        row.appendChild(trigTd);
+        const statusTd = document.createElement('td');
+        const statusLabel = run.status === 'success' ? '成功' : run.status === 'running' ? '进行中' : '失败';
+        const statusTone = run.status === 'success' ? 'ok' : run.status === 'running' ? 'accent' : 'err';
+        statusTd.appendChild(badge(statusLabel, statusTone));
+        row.appendChild(statusTd);
+        cell(row, run.file_name || '-', 'mono muted');
+        cell(row, run.error || '', 'cell-error');
+        body.appendChild(row);
+      }
+    }
+
+    /* Data loaders */
+    async function loadUsage() {
+      try {
+        const data = await api('/api/d1/usage');
+        renderUsage(data);
+      } catch (error) {
+        $('usageMeta').textContent = '暂不可用';
+        $('usageMeta').className = 'badge warn';
+      }
+    }
+
     async function loadBackup() {
       try {
-        const [list, runs] = await Promise.all([api('/api/admin/backup-channels'), api('/api/admin/backup-runs')]);
+        const [list, runs] = await Promise.all([
+          api('/api/admin/backup-channels'),
+          api('/api/admin/backup-runs'),
+        ]);
         renderChannels(list.data || [], !!list.encryptionReady);
         renderRuns(runs.data || []);
-      } catch (error) { const hint = $('backupKeyHint'); hint.textContent = error.message; hint.className = 'error'; }
+      } catch (error) {
+        const hint = $('backupKeyHint');
+        hint.textContent = error.message;
+        hint.className = 'banner err';
+      }
     }
-    async function loadRuns() { try { const data = await api('/api/admin/backup-runs'); renderRuns(data.data || []); } catch (error) { message(error.message); } }
-    function syncCadence() { $('chWeekday').hidden = $('chCadence').value !== 'weekly'; }
-    function resetChannelForm() {
-      editingChannelId = null;
-      for (const id of ['chName', 'chUrl', 'chUser', 'chPass']) $(id).value = '';
-      $('chCadence').value = 'daily'; $('chTime').value = '03:00'; $('chWeekday').value = '1'; $('chOffset').value = '480'; $('chKeep').value = '7'; $('chEnabled').checked = true; syncCadence();
-    }
-    function editChannel(channel) {
-      editingChannelId = channel.id;
-      $('chName').value = channel.name; $('chUrl').value = channel.url; $('chUser').value = channel.username || ''; $('chPass').value = '';
-      $('chCadence').value = channel.cadence; $('chTime').value = channel.time || '03:00'; $('chWeekday').value = String(channel.weekday ?? 1);
-      $('chOffset').value = String(channel.utcOffsetMinutes ?? 480); $('chKeep').value = String(channel.keepCount ?? 7); $('chEnabled').checked = !!channel.enabled;
-      syncCadence();
-      $('chName').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    async function saveChannel() {
-      const id = editingChannelId;
-      const payload = { name: $('chName').value.trim(), url: $('chUrl').value.trim(), username: $('chUser').value.trim(), enabled: $('chEnabled').checked,
-        cadence: $('chCadence').value, time: $('chTime').value, weekday: Number($('chWeekday').value), utcOffsetMinutes: Number($('chOffset').value), keepCount: Number($('chKeep').value) };
-      const password = $('chPass').value; if (password) payload.password = password;
+
+    async function loadRuns() {
       try {
-        await api(id ? `/api/admin/backup-channels/${encodeURIComponent(id)}` : '/api/admin/backup-channels', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-        resetChannelForm(); message('备份通道已保存', true); await loadBackup();
-      } catch (error) { message(error.message); }
+        const data = await api('/api/admin/backup-runs');
+        renderRuns(data.data || []);
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
     }
-    async function testChannel(id) { message('正在测试连接…'); try { await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/test`, { method: 'POST' }); message('WebDAV 连接正常', true); } catch (error) { message(error.message); } }
-    async function runChannel(channel) {
-      message('正在导出并上传加密备份…');
-      try {
-        const result = await api(`/api/admin/backup-channels/${encodeURIComponent(channel.id)}/run`, { method: 'POST' });
-        message(`备份完成：${result.file}（${Math.round(Number(result.size) / 1024)} KiB）`, true);
-        await loadBackup();
-      } catch (error) { message(error.message); await loadBackup(); }
-    }
-    async function removeChannel(channel) {
-      if (!confirm(`确认删除备份通道“${channel.name}”？远程文件不会删除。`)) return;
-      try { await api(`/api/admin/backup-channels/${encodeURIComponent(channel.id)}`, { method: 'DELETE' }); if (filesChannelId === channel.id) filesChannelId = null; message('通道已删除', true); await loadBackup(); } catch (error) { message(error.message); }
-    }
-    async function loadFiles(id, name) {
-      try {
-        const data = await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/files`);
-        filesChannelId = id; $('filesChannel').textContent = name; $('filesHint').textContent = '恢复会覆盖当前全部数据，并先上传一份当前状态快照。';
-        const body = $('fileRows'); body.replaceChildren();
-        const files = data.data || [];
-        if (!files.length) { const row = document.createElement('tr'); const empty = cell(row, '目录中没有备份文件'); empty.colSpan = 2; body.appendChild(row); }
-        else for (const file of files) {
-          const row = document.createElement('tr'); cell(row, file.name);
-          const actions = document.createElement('td');
-          actions.append(button('恢复', 'danger', () => restoreFile(id, file.name)), document.createTextNode(' '), button('删除', 'secondary', () => deleteFile(id, file.name)));
-          row.appendChild(actions); body.appendChild(row);
-        }
-        showView('restore');
-      } catch (error) { message(error.message); }
-    }
-    async function restoreFile(id, name) {
-      if (!confirm(`恢复“${name}”会覆盖当前全部用户、密码项和设置，并先上传一份当前状态快照。继续？`)) return;
-      if (!confirm('二次确认：现在执行恢复？恢复后当前登录会话可能失效。')) return;
-      message('正在恢复，请勿关闭页面…');
-      try {
-        const clearTwoFactor = $('clearTwoFactor').checked;
-        const result = await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/restore`, { method: 'POST', body: JSON.stringify({ file: name, confirm: true, clearTwoFactor }) });
-        const counts = Object.entries(result.restored || {}).map(([table, count]) => `${table}: ${count}`).join('，');
-        const suffix = result.twoFactorCleared ? '已清除二步验证，请用密码登录后重新绑定。' : '请重新登录。';
-        message(`恢复完成（${counts}）。${suffix}`, true);
-        await loadBackup();
-      } catch (error) { message(error.message); }
-    }
-    async function deleteFile(id, name) {
-      if (!confirm(`确认删除远程文件“${name}”？`)) return;
-      try { await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}`, { method: 'DELETE' }); message('远程文件已删除', true); await loadFiles(id, $('filesChannel').textContent); } catch (error) { message(error.message); }
-    }
-    async function importBackup() {
-      const input = $('importFile');
-      if (!input.files.length) { message('请选择要导入的 warden-*.enc 备份文件'); return; }
-      const file = input.files[0];
-      if (file.size > 24 * 1024 * 1024) { message('备份文件不能超过 24 MiB'); return; }
-      if (!confirm(`导入“${file.name}”会覆盖当前全部用户、密码项和设置。继续？`)) return;
-      if (!confirm('二次确认：现在执行导入恢复？恢复后当前登录会话可能失效。')) return;
-      message('正在解密并恢复，请勿关闭页面…');
-      try {
-        const clearTwoFactor = $('clearTwoFactor').checked;
-        const response = await fetch(`/api/admin/backup-import?name=${encodeURIComponent(file.name)}&clearTwoFactor=${clearTwoFactor ? 1 : 0}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: await file.arrayBuffer(),
-        });
-        const text = await response.text();
-        let data = {};
-        try { data = JSON.parse(text); } catch {}
-        if (!response.ok) throw Error(data.error || `HTTP ${response.status}`);
-        const counts = Object.entries(data.restored || {}).map(([table, count]) => `${table}: ${count}`).join('，');
-        const suffix = data.twoFactorCleared ? '已清除二步验证，请用密码登录后重新绑定。' : '请重新登录。';
-        message(`导入完成（${counts}）。${suffix}`, true);
-        input.value = '';
-        await loadBackup();
-      } catch (error) { message(error.message); }
-    }
+
     async function loadAll() {
       try {
         const [summary, allowlist, users, channels, runs] = await Promise.all([
-          api('/api/admin/summary'), api('/api/admin/allowlist'), api('/api/admin/users'),
-          api('/api/admin/backup-channels'), api('/api/admin/backup-runs'),
+          api('/api/admin/summary'),
+          api('/api/admin/allowlist'),
+          api('/api/admin/users'),
+          api('/api/admin/backup-channels'),
+          api('/api/admin/backup-runs'),
         ]);
-        $('users').textContent = summary.users; $('totp').textContent = summary.totpEnabled;
-        $('allowlist').textContent = summary.allowlist; $('enabled').textContent = summary.allowlistEnabled;
-        renderAllowlist(allowlist.data || []); renderUsers(users.data || []);
-        renderChannels(channels.data || [], !!channels.encryptionReady); renderRuns(runs.data || []);
-        message('加载成功', true);
-      } catch (error) { message(error.message); }
+        $('users').textContent = summary.users;
+        $('totp').textContent = summary.totpEnabled;
+        $('allowlist').textContent = summary.allowlist;
+        $('enabled').textContent = summary.allowlistEnabled;
+        renderAllowlist(allowlist.data || []);
+        renderUsers(users.data || []);
+        renderChannels(channels.data || [], !!channels.encryptionReady);
+        renderRuns(runs.data || []);
+        setStatus('数据已更新', 'ok');
+        loadUsage();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
     }
-    async function addEmail() { try { await api('/api/admin/allowlist', { method: 'POST', body: JSON.stringify({ email: $('email').value, enabled: true }) }); $('email').value = ''; await loadAll(); } catch (error) { message(error.message); } }
-    async function toggle(email, enabled) { try { await api(`/api/admin/allowlist/${encodeURIComponent(email)}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }); await loadAll(); } catch (error) { message(error.message); } }
-    async function removeEmail(email) { if (!confirm('确认删除该邮箱？')) return; try { await api(`/api/admin/allowlist/${encodeURIComponent(email)}`, { method: 'DELETE' }); await loadAll(); } catch (error) { message(error.message); } }
+
+    /* Channel form */
+    function syncCadence() {
+      $('chWeekdayField').hidden = $('chCadence').value !== 'weekly';
+    }
+
+    function resetChannelForm() {
+      editingChannelId = null;
+      $('channelFormTitle').textContent = '新增 WebDAV 备份通道';
+      $('editingBadge').hidden = true;
+      for (const id of ['chName', 'chUrl', 'chUser', 'chPass']) $(id).value = '';
+      $('chCadence').value = 'daily';
+      $('chTime').value = '03:00';
+      $('chWeekday').value = '1';
+      $('chOffset').value = '480';
+      $('chKeep').value = '7';
+      $('chEnabled').checked = true;
+      syncCadence();
+    }
+
+    function editChannel(channel) {
+      editingChannelId = channel.id;
+      $('channelFormTitle').textContent = `编辑备份通道：${channel.name}`;
+      $('editingBadge').hidden = false;
+      $('chName').value = channel.name;
+      $('chUrl').value = channel.url;
+      $('chUser').value = channel.username || '';
+      $('chPass').value = '';
+      $('chCadence').value = channel.cadence;
+      $('chTime').value = channel.time || '03:00';
+      $('chWeekday').value = String(channel.weekday ?? 1);
+      $('chOffset').value = String(channel.utcOffsetMinutes ?? 480);
+      $('chKeep').value = String(channel.keepCount ?? 7);
+      $('chEnabled').checked = !!channel.enabled;
+      syncCadence();
+      $('chName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function saveChannel() {
+      const id = editingChannelId;
+      const payload = {
+        name: $('chName').value.trim(),
+        url: $('chUrl').value.trim(),
+        username: $('chUser').value.trim(),
+        enabled: $('chEnabled').checked,
+        cadence: $('chCadence').value,
+        time: $('chTime').value,
+        weekday: Number($('chWeekday').value),
+        utcOffsetMinutes: Number($('chOffset').value),
+        keepCount: Number($('chKeep').value),
+      };
+      const password = $('chPass').value;
+      if (password) payload.password = password;
+      try {
+        await api(
+          id ? `/api/admin/backup-channels/${encodeURIComponent(id)}` : '/api/admin/backup-channels',
+          { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) },
+        );
+        resetChannelForm();
+        setStatus('备份通道已保存', 'ok');
+        await loadBackup();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    async function testChannel(id) {
+      setStatus('正在测试 WebDAV 连接…');
+      try {
+        await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/test`, { method: 'POST' });
+        setStatus('WebDAV 连接正常', 'ok');
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    async function runChannel(channel) {
+      setStatus('正在导出并上传加密备份…');
+      try {
+        const result = await api(`/api/admin/backup-channels/${encodeURIComponent(channel.id)}/run`, { method: 'POST' });
+        setStatus(`备份完成：${result.file}（${formatBytes(result.size)}）`, 'ok');
+        await loadBackup();
+      } catch (error) {
+        setStatus(error.message, 'error');
+        await loadBackup();
+      }
+    }
+
+    async function removeChannel(channel) {
+      const ok = await askConfirm({
+        title: '删除备份通道',
+        body: `确认删除通道「${channel.name}」？远程 WebDAV 上的历史备份文件不会被删除。`,
+        confirmText: '确认删除',
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/admin/backup-channels/${encodeURIComponent(channel.id)}`, { method: 'DELETE' });
+        if (filesChannelId === channel.id) filesChannelId = null;
+        setStatus('通道已删除', 'ok');
+        await loadBackup();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    /* Remote files & restore */
+    async function loadFiles(id, name) {
+      try {
+        const data = await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/files`);
+        filesChannelId = id;
+        $('filesChannel').textContent = `· ${name}`;
+        $('filesHint').textContent = '恢复会覆盖当前全部数据，并先自动上传一份当前状态快照。';
+        const body = $('fileRows');
+        body.replaceChildren();
+        const files = data.data || [];
+        if (!files.length) {
+          emptyRow(body, 2, '该目录下暂无备份文件');
+        } else {
+          for (const file of files) {
+            const row = document.createElement('tr');
+            cell(row, file.name, 'mono');
+            const actionsTd = document.createElement('td');
+            const wrap = document.createElement('div');
+            wrap.className = 'actions';
+            wrap.append(
+              actionBtn('恢复', 'danger', () => restoreFile(id, file.name)),
+              actionBtn('删除', 'danger-ghost', () => deleteFile(id, file.name)),
+            );
+            actionsTd.appendChild(wrap);
+            row.appendChild(actionsTd);
+            body.appendChild(row);
+          }
+        }
+        showView('restore');
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    async function restoreFile(id, name) {
+      const ok = await askConfirm({
+        title: '从远程备份恢复',
+        body: `即将使用「${name}」覆盖当前全部用户、密码项和设置（恢复前会先上传一份当前状态快照）。恢复后当前登录会话可能失效。`,
+        confirmText: '执行恢复',
+        requireAck: true,
+        ackText: '我确认要覆盖当前全部数据并执行恢复',
+      });
+      if (!ok) return;
+      setStatus('正在恢复，请勿关闭页面…', 'warn');
+      try {
+        const clearTwoFactor = $('clearTwoFactor').checked;
+        const result = await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/restore`, {
+          method: 'POST',
+          body: JSON.stringify({ file: name, confirm: true, clearTwoFactor }),
+        });
+        const counts = Object.entries(result.restored || {}).map(([table, count]) => `${table}: ${count}`).join('，');
+        const suffix = result.twoFactorCleared ? '已清除二步验证，请用密码登录后重新绑定。' : '请重新登录。';
+        setStatus(`恢复完成（${counts}）。${suffix}`, 'ok');
+        await loadBackup();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    async function deleteFile(id, name) {
+      const ok = await askConfirm({
+        title: '删除远程备份文件',
+        body: `确认删除远程文件「${name}」？此操作不可撤销。`,
+        confirmText: '确认删除',
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/admin/backup-channels/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        setStatus('远程文件已删除', 'ok');
+        const label = $('filesChannel').textContent.replace(/^·\s*/, '');
+        await loadFiles(id, label);
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    /* Offline import + drag and drop */
+    let selectedImportFile = null;
+
+    function updateSelectedFile(file) {
+      selectedImportFile = file || null;
+      const meta = $('selectedFileMeta');
+      if (selectedImportFile) {
+        meta.textContent = `${selectedImportFile.name} (${formatBytes(selectedImportFile.size)})`;
+        meta.hidden = false;
+      } else {
+        meta.hidden = true;
+        meta.textContent = '';
+      }
+    }
+
+    $('importFile').addEventListener('change', event => {
+      updateSelectedFile(event.target.files?.[0] || null);
+    });
+
+    const dropzone = $('dropzone');
+    for (const evt of ['dragenter', 'dragover']) {
+      dropzone.addEventListener(evt, event => {
+        event.preventDefault();
+        dropzone.classList.add('dragging');
+      });
+    }
+    for (const evt of ['dragleave', 'drop']) {
+      dropzone.addEventListener(evt, event => {
+        event.preventDefault();
+        dropzone.classList.remove('dragging');
+      });
+    }
+    dropzone.addEventListener('drop', event => {
+      const file = event.dataTransfer?.files?.[0];
+      if (file) updateSelectedFile(file);
+    });
+
+    async function importBackup() {
+      const file = selectedImportFile || $('importFile').files?.[0];
+      if (!file) {
+        setStatus('请选择要导入的 warden-*.enc 备份文件', 'warn');
+        return;
+      }
+      if (file.size > 24 * 1024 * 1024) {
+        setStatus('备份文件不能超过 24 MiB', 'error');
+        return;
+      }
+      const ok = await askConfirm({
+        title: '导入离线备份包',
+        body: `即将使用「${file.name}」覆盖当前全部用户、密码项和设置（不会自动上传快照）。恢复后当前登录会话可能失效。`,
+        confirmText: '执行导入恢复',
+        requireAck: true,
+        ackText: '我确认要覆盖当前全部数据并执行导入',
+      });
+      if (!ok) return;
+      setStatus('正在解密并恢复，请勿关闭页面…', 'warn');
+      try {
+        const clearTwoFactor = $('clearTwoFactor').checked;
+        const response = await fetch(
+          `/api/admin/backup-import?name=${encodeURIComponent(file.name)}&clearTwoFactor=${clearTwoFactor ? 1 : 0}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: await file.arrayBuffer(),
+          },
+        );
+        const text = await response.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch {}
+        if (!response.ok) throw Error(data.error || `HTTP ${response.status}`);
+        const counts = Object.entries(data.restored || {}).map(([table, count]) => `${table}: ${count}`).join('，');
+        const suffix = data.twoFactorCleared ? '已清除二步验证，请用密码登录后重新绑定。' : '请重新登录。';
+        setStatus(`导入完成（${counts}）。${suffix}`, 'ok');
+        $('importFile').value = '';
+        updateSelectedFile(null);
+        await loadBackup();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    /* Allowlist actions */
+    async function addEmail() {
+      const email = $('email').value.trim();
+      if (!email) {
+        setStatus('请输入邮箱地址', 'warn');
+        return;
+      }
+      try {
+        await api('/api/admin/allowlist', { method: 'POST', body: JSON.stringify({ email, enabled: true }) });
+        $('email').value = '';
+        await loadAll();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    async function toggleEmail(email, enabled) {
+      try {
+        await api(`/api/admin/allowlist/${encodeURIComponent(email)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ enabled }),
+        });
+        await loadAll();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    async function removeEmail(email) {
+      const ok = await askConfirm({
+        title: '删除白名单邮箱',
+        body: `确认从注册白名单中删除「${email}」？`,
+        confirmText: '确认删除',
+      });
+      if (!ok) return;
+      try {
+        await api(`/api/admin/allowlist/${encodeURIComponent(email)}`, { method: 'DELETE' });
+        await loadAll();
+      } catch (error) {
+        setStatus(error.message, 'error');
+      }
+    }
+
+    /* Event bindings */
+    $('refreshBtn').addEventListener('click', loadAll);
+    $('refreshRunsBtn').addEventListener('click', loadRuns);
+    $('addEmailBtn').addEventListener('click', addEmail);
+    $('email').addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        addEmail();
+      }
+    });
+    $('chCadence').addEventListener('change', syncCadence);
+    $('saveChannelBtn').addEventListener('click', saveChannel);
+    $('resetChannelBtn').addEventListener('click', resetChannelForm);
+    $('importBackupBtn').addEventListener('click', importBackup);
+
     syncCadence();
     loadAll();
   </script>
