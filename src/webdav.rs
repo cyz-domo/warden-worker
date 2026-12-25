@@ -288,7 +288,9 @@ impl WebDavClient {
             return Ok((status, bytes));
         }
 
-        Err(AppError::BadRequest("WebDAV returned too many redirects.".to_string()))
+        Err(AppError::BadRequest(
+            "WebDAV returned too many redirects.".to_string(),
+        ))
     }
 
     fn status_error(action: &str, status: u16, body: &[u8]) -> AppError {

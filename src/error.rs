@@ -39,7 +39,10 @@ impl IntoResponse for AppError {
         let (status, error_message) = match self {
             AppError::Worker(e) => {
                 log::error!("Worker error: {e}");
-                (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Internal server error".to_string(),
+                )
             }
             AppError::Database => (
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -54,7 +57,10 @@ impl IntoResponse for AppError {
             ),
             AppError::Crypto(msg) => {
                 log::error!("Crypto error: {msg}");
-                (StatusCode::INTERNAL_SERVER_ERROR, "Cryptography error".to_string())
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Cryptography error".to_string(),
+                )
             }
             AppError::JsonWebToken(_) => (StatusCode::UNAUTHORIZED, "Invalid token".to_string()),
             AppError::Internal => (
