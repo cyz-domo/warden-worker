@@ -119,7 +119,7 @@ pub async fn update_avatar(
     }
     db.prepare("UPDATE users SET avatar_color = ?1, updated_at = ?2 WHERE id = ?3")
         .bind(&[
-            avatar_color.into(),
+            to_js_val(avatar_color),
             Utc::now().to_rfc3339().into(),
             claims.sub.clone().into(),
         ])?
@@ -141,7 +141,7 @@ pub async fn update_profile(
     let now = Utc::now().to_rfc3339();
 
     db.prepare("UPDATE users SET name = ?1, updated_at = ?2 WHERE id = ?3")
-        .bind(&[name.clone().into(), now.into(), claims.sub.clone().into()])?
+        .bind(&[to_js_val(name), now.into(), claims.sub.clone().into()])?
         .run()
         .await
         .map_err(|_| AppError::Database)?;
