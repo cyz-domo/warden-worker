@@ -33,13 +33,13 @@ impl FromRequestParts<Arc<Env>> for Claims {
         parts: &mut Parts,
         state: &Arc<Env>,
     ) -> Result<Self, Self::Rejection> {
-        let token = parts
+        let (token, from_cookie) = parts
             .headers
             .get(header::AUTHORIZATION)
             .and_then(|auth_header| auth_header.to_str().ok())
             .and_then(|auth_value| {
                 if auth_value.starts_with("Bearer ") {
-                    Some(auth_value[7..].to_owned())
+                    Some((auth_value[7..].to_owned(), false))
                 } else {
                     None
                 }
@@ -50,13 +50,55 @@ impl FromRequestParts<Arc<Env>> for Claims {
                     let part = part.trim();
                     if let Some((k, v)) = part.split_once('=') {
                         if k.trim() == "bw_access_token" {
-                            return Some(v.trim().to_string());
+                            return Some((v.trim().to_string(), true));
                         }
                     }
                 }
                 None
             })
             .ok_or_else(|| AppError::Unauthorized("Missing or invalid token".to_string()))?;
+
+        if from_cookie
+            && !matches!(
+                parts.method,
+                axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+            )
+        {
+            if let Some(fetch_site) = parts
+                .headers
+                .get("sec-fetch-site")
+                .and_then(|value| value.to_str().ok())
+            {
+                if fetch_site.eq_ignore_ascii_case("cross-site") {
+                    return Err(AppError::Unauthorized(
+                        "Cross-site cookie request rejected".to_string(),
+                    ));
+                }
+            }
+            if let (Some(origin), Some(host)) = (
+                parts
+                    .headers
+                    .get(header::ORIGIN)
+                    .and_then(|value| value.to_str().ok()),
+                parts
+                    .headers
+                    .get(header::HOST)
+                    .and_then(|value| value.to_str().ok()),
+            ) {
+                let origin_authority = origin
+                    .strip_prefix("https://")
+                    .or_else(|| origin.strip_prefix("http://"))
+                    .unwrap_or(origin)
+                    .split('/')
+                    .next()
+                    .unwrap_or_default();
+                if !origin_authority.eq_ignore_ascii_case(host) {
+                    return Err(AppError::Unauthorized(
+                        "Cross-origin cookie request rejected".to_string(),
+                    ));
+                }
+            }
+        }
 
         let secret = state.secret("JWT_SECRET")?;
 

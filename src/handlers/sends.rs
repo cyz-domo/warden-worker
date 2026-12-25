@@ -1,6 +1,6 @@
 use axum::{
     extract::{Multipart, Path, Query, State},
-    http::{header, request::Parts, StatusCode},
+    http::{header, request::Parts, HeaderMap, StatusCode},
     response::Response,
     Json,
 };
@@ -696,9 +696,16 @@ pub async fn post_send_file_v2_data(
 #[worker::send]
 pub async fn post_access(
     State(env): State<Arc<Env>>,
+    headers: HeaderMap,
     Path(access_id): Path<String>,
     Json(payload): Json<SendAccessData>,
 ) -> Result<Json<Value>, AppError> {
+    let client = headers
+        .get("cf-connecting-ip")
+        .and_then(|value| value.to_str().ok());
+    if !crate::ratelimit::send_access_allowed(client) {
+        return Err(AppError::TooManyRequests);
+    }
     let db = db::get_db(&env)?;
     let send_id = uuid_from_access_id(&access_id)
         .ok_or_else(|| AppError::NotFound("Send not found".to_string()))?;
@@ -734,9 +741,16 @@ pub async fn post_access_with_token(
 #[worker::send]
 pub async fn post_access_file(
     State(env): State<Arc<Env>>,
+    headers: HeaderMap,
     Path((send_id, file_id)): Path<(String, String)>,
     Json(payload): Json<SendAccessData>,
 ) -> Result<Json<Value>, AppError> {
+    let client = headers
+        .get("cf-connecting-ip")
+        .and_then(|value| value.to_str().ok());
+    if !crate::ratelimit::send_access_allowed(client) {
+        return Err(AppError::TooManyRequests);
+    }
     let db = db::get_db(&env)?;
     let send = get_send_by_id(&db, &send_id)
         .await?

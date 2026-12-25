@@ -173,7 +173,7 @@ fn decrypt_password(
     };
     let mut parts = stored.split(':');
     if parts.next() != Some("v1") {
-        return Err(AppError::Crypto(
+        return Err(AppError::BadRequest(
             "The stored WebDAV password uses an unsupported format".to_string(),
         ));
     }
@@ -181,13 +181,13 @@ fn decrypt_password(
         .next()
         .and_then(|text| general_purpose::STANDARD.decode(text).ok())
         .filter(|bytes| bytes.len() == 12)
-        .ok_or(AppError::Crypto(
+        .ok_or(AppError::BadRequest(
             "The stored WebDAV password is damaged".to_string(),
         ))?;
     let data = parts
         .next()
         .and_then(|text| general_purpose::STANDARD.decode(text).ok())
-        .ok_or(AppError::Crypto(
+        .ok_or(AppError::BadRequest(
             "The stored WebDAV password is damaged".to_string(),
         ))?;
     let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
@@ -200,14 +200,14 @@ fn decrypt_password(
             },
         )
         .map_err(|_| {
-            AppError::Crypto(
+            AppError::BadRequest(
                 "The stored WebDAV password cannot be decrypted with the current BACKUP_ENC_KEY"
                     .to_string(),
             )
         })?;
     String::from_utf8(plaintext)
         .map(Some)
-        .map_err(|_| AppError::Crypto("The stored WebDAV password is not UTF-8".to_string()))
+        .map_err(|_| AppError::BadRequest("The stored WebDAV password is not UTF-8".to_string()))
 }
 
 #[derive(Deserialize)]
