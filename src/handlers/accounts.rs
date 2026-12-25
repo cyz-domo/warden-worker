@@ -405,6 +405,7 @@ pub async fn register(
         .or_else(|| auth.and_then(|value| value.kdf.as_ref()?.kdf_type))
         .or_else(|| unlock.and_then(|value| value.kdf.as_ref()?.kdf_type))
         .unwrap_or(0);
+    validate_kdf_type(kdf)?;
     let kdf_iterations = payload
         .kdf_iterations
         .or_else(|| auth.and_then(|value| value.kdf.as_ref()?.iterations))
@@ -506,6 +507,7 @@ pub async fn change_master_password(
         .map(|k| k.public_key.clone())
         .unwrap_or_else(|| user.public_key.clone());
     let kdf_type = payload.kdf.unwrap_or(user.kdf_type);
+    validate_kdf_type(kdf_type)?;
     let kdf_iterations = payload.kdf_iterations.unwrap_or(user.kdf_iterations);
 
     db.prepare(
@@ -571,6 +573,7 @@ pub async fn change_email(
     let now = Utc::now().to_rfc3339();
     let security_stamp = Uuid::new_v4().to_string();
     let kdf_type = payload.kdf.unwrap_or(user.kdf_type);
+    validate_kdf_type(kdf_type)?;
     let kdf_iterations = payload.kdf_iterations.unwrap_or(user.kdf_iterations);
 
     db.prepare(
@@ -600,6 +603,15 @@ pub async fn change_email(
     crate::two_factor::revoke_device_remember_tokens(&db, &claims.sub).await?;
 
     Ok(Json(json!({})))
+}
+
+fn validate_kdf_type(kdf_type: i32) -> Result<(), AppError> {
+    if kdf_type != 0 {
+        return Err(AppError::BadRequest(
+            "Only PBKDF2 (kdf=0) is supported".to_string(),
+        ));
+    }
+    Ok(())
 }
 
 fn to_js_val<T: Into<JsValue>>(val: Option<T>) -> JsValue {

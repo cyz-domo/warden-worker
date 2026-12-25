@@ -80,13 +80,13 @@ jobs:
 
           range="${base_sha}..${upstream_sha}"
           ahead_by="$(git --git-dir=/tmp/upstream.git rev-list --count "$range")"
-          git --git-dir=/tmp/upstream.git diff --name-status "$range" > /tmp/upstream-files.txt
+          git --git-dir=/tmp/upstream.git diff --no-renames --name-status "$range" > /tmp/upstream-files.txt
           files_total="$(wc -l < /tmp/upstream-files.txt | tr -d ' ')"
           compare_url="https://github.com/${UPSTREAM_REPOSITORY}/compare/${base_sha}...${upstream_sha}"
 
           # Collect non-merge commits touching protocol/API/auth/crypto/DB paths
           # or matching security/protocol keywords, excluding maintenance noise.
-          noise_re='^chore\(deps|^[Bb]ump |Weblate|translation|i18n|l10n'
+          noise_re='chore\(deps|[Bb]ump |.*(Weblate|translation|i18n|l10n)'
           keyword_re='security|cve|auth|2fa|totp|webauthn|passkey|kdf|cipher|sync|send|device|prelogin|register|token|rate|breaking'
 
           {
