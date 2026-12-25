@@ -603,8 +603,14 @@ pub async fn token(
     Form(payload): Form<TokenRequest>,
 ) -> Result<Response, AppError> {
     let db = db::get_db(&env)?;
+    let client = headers
+        .get("cf-connecting-ip")
+        .and_then(|value| value.to_str().ok());
     match payload.grant_type.trim() {
         "password" => {
+            if !crate::ratelimit::auth_allowed(client) {
+                return Err(AppError::TooManyRequests);
+            }
             let username = payload
                 .username
                 .clone()
@@ -656,13 +662,14 @@ pub async fn token(
                     ensure_devices_table(&db).await?;
                     let row: Option<Value> = db
                         .prepare(
-                            "SELECT remember_token_hash FROM devices WHERE user_id = ?1 AND device_identifier = ?2",
+                            "SELECT remember_token_hash, remember_expires_at FROM devices WHERE user_id = ?1 AND device_identifier = ?2",
                         )
                         .bind(&[user.id.clone().into(), device_identifier.into()])?
                         .first(None)
                         .await
                         .map_err(|_| AppError::Database)?;
                     let stored_hash = row
+                        .as_ref()
                         .and_then(|v| v.get("remember_token_hash").cloned())
                         .and_then(|v| v.as_str().map(|s| s.to_string()));
                     let Some(stored_hash) = stored_hash else {
@@ -670,6 +677,15 @@ pub async fn token(
                             two_factor_required_response(&db, &env, &headers, &user.id).await
                         );
                     };
+                    if !remember_token_is_live(
+                        row.as_ref()
+                            .and_then(|v| v.get("remember_expires_at"))
+                            .and_then(|v| v.as_str()),
+                    ) {
+                        return Ok(
+                            two_factor_required_response(&db, &env, &headers, &user.id).await
+                        );
+                    }
                     let candidate_hash = sha256_hex(cookie_token.trim());
                     if !constant_time_eq(stored_hash.as_bytes(), candidate_hash.as_bytes()) {
                         return Ok(
@@ -888,6 +904,9 @@ pub async fn token(
             Ok(resp)
         }
         "webauthn" => {
+            if !crate::ratelimit::auth_allowed(client) {
+                return Err(AppError::TooManyRequests);
+            }
             let token = payload
                 .token
                 .as_deref()
@@ -919,7 +938,12 @@ pub async fn token(
             )
             .await
         }
-        "send_access" => generate_send_access_response(&env, &db, &payload).await,
+        "send_access" => {
+            if !crate::ratelimit::auth_allowed(client) {
+                return Err(AppError::TooManyRequests);
+            }
+            generate_send_access_response(&env, &db, &payload).await
+        }
         _ => Err(AppError::BadRequest("Unsupported grant_type".to_string())),
     }
 }

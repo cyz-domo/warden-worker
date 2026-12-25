@@ -2,7 +2,7 @@ name: Sync Vaultwarden upstream
 
 on:
   schedule:
-    - cron: "17 2 * * 1"
+    - cron: "17 2 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -34,11 +34,16 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Latest upstream commit (the checkpoint target).
-          upstream_json="$(gh api "repos/${UPSTREAM_REPOSITORY}/commits/${UPSTREAM_BRANCH}")"
-          upstream_sha="$(jq -r '.sha' <<<"$upstream_json")"
-          upstream_message="$(jq -r '.commit.message' <<<"$upstream_json" | head -n 1)"
-          upstream_date="$(jq -r '.commit.author.date' <<<"$upstream_json" | cut -dT -f1)"
+          # Use a blobless bare clone instead of the GitHub Compare REST API,
+          # which caps responses at 250 commits / 300 files and consumes API quota.
+          rm -rf /tmp/upstream.git
+          git clone --bare --filter=blob:none --single-branch \
+            --branch "${UPSTREAM_BRANCH}" \
+            "https://github.com/${UPSTREAM_REPOSITORY}.git" /tmp/upstream.git
+
+          upstream_sha="$(git --git-dir=/tmp/upstream.git log -1 --format=%H HEAD)"
+          upstream_message="$(git --git-dir=/tmp/upstream.git log -1 --format=%s HEAD)"
+          upstream_date="$(git --git-dir=/tmp/upstream.git log -1 --format=%cs HEAD)"
 
           # Last tracked upstream SHA lives in checkpoint.sha on the checkpoint branch.
           if git fetch --depth=1 origin "refs/heads/${CHECKPOINT_BRANCH}" 2>/dev/null; then
@@ -65,58 +70,90 @@ jobs:
             exit 0
           fi
 
-          # Fetch the full comparison once; keep it for the summary generation.
-          compare_json="$(gh api "repos/${UPSTREAM_REPOSITORY}/compare/${base_sha}...${upstream_sha}")"
-          compare_json_file=/tmp/vaultwarden-compare.json
-          echo "$compare_json" > "$compare_json_file"
-          ahead_by="$(jq -r '.ahead_by' <<<"$compare_json")"
-          files_total="$(jq '[.files[]?] | length' <<<"$compare_json")"
+          git --git-dir=/tmp/upstream.git cat-file -e "${base_sha}^{commit}" 2>/dev/null || \
+            git --git-dir=/tmp/upstream.git fetch --filter=blob:none origin "$base_sha" 2>/dev/null || true
+
+          if ! git --git-dir=/tmp/upstream.git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+            echo "Base checkpoint ${base_sha} is unreachable in upstream history."
+            exit 1
+          fi
+
+          range="${base_sha}..${upstream_sha}"
+          ahead_by="$(git --git-dir=/tmp/upstream.git rev-list --count "$range")"
+          git --git-dir=/tmp/upstream.git diff --no-renames --name-status "$range" > /tmp/upstream-files.txt
+          files_total="$(wc -l < /tmp/upstream-files.txt | tr -d ' ')"
           compare_url="https://github.com/${UPSTREAM_REPOSITORY}/compare/${base_sha}...${upstream_sha}"
+
+          # Collect non-merge commits touching protocol/API/auth/crypto/DB paths
+          # or matching security/protocol keywords, excluding maintenance noise.
+          noise_re='chore\(deps|[Bb]ump |.*(Weblate|translation|i18n|l10n)'
+          keyword_re='security|cve|auth|2fa|totp|webauthn|passkey|kdf|cipher|sync|send|device|prelogin|register|token|rate|breaking'
+
+          {
+            git --git-dir=/tmp/upstream.git log --no-merges --format='%H%x09%s' "$range" -- \
+              src/api src/auth.rs src/crypto.rs src/db migrations
+            git --git-dir=/tmp/upstream.git log --no-merges --format='%H%x09%s' "$range" \
+              | grep -iE "$keyword_re" || true
+          } | awk -F'\t' '!seen[$1]++' | grep -viE $'\t'"(${noise_re})" > /tmp/upstream-core-commits.txt || true
+
+          core_total="$(wc -l < /tmp/upstream-core-commits.txt | tr -d ' ')"
+          omitted_commits=$(( ahead_by - core_total ))
+          if (( omitted_commits < 0 )); then
+            omitted_commits=0
+          fi
+
+          relevant_files_re='(^|/)(src/api|src/db|migrations|crates|api|auth|sync|send|keys|devices?|two_factor|emergency|organizations?|folders?|collections?|notifications|push)/|src/auth\.rs|src/crypto\.rs|cipher|kdf|totp|recovery|known_device|webauthn|passkey'
+          grep -iE "$relevant_files_re" /tmp/upstream-files.txt | sort -u > /tmp/upstream-relevant-files.txt || true
+          relevant_files_total="$(wc -l < /tmp/upstream-relevant-files.txt | tr -d ' ')"
 
           summary_file="${SUMMARY_DIR}/vaultwarden-${upstream_date}.md"
           mkdir -p "$(dirname "$summary_file")"
 
           {
-            echo "# Vaultwarden 上游变更摘要（${upstream_date}）"
+            echo "# Vaultwarden 上游月度变更摘要（${upstream_date}）"
             echo
             echo "- 上游仓库：[${UPSTREAM_REPOSITORY}](https://github.com/${UPSTREAM_REPOSITORY})"
             echo "- 对比区间：\`${base_sha:0:10}\` → \`${upstream_sha:0:10}\`（[查看完整 compare](${compare_url})）"
-            echo "- 提交数：${ahead_by}；变更文件数：${files_total}"
+            echo "- 提交总数：${ahead_by}；变更文件总数：${files_total}；核心相关提交：${core_total}"
             echo "- 生成时间：$(date -u +'%Y-%m-%d %H:%M UTC')"
             echo
-            echo "> 本 PR 仅为变更摘要，不包含代码改动。请评估后只移植适用于本 Cloudflare Worker（D1 + Durable Objects）实现的协议/API/安全相关改动，并保留 KDF、Send、2FA、白名单及部署逻辑。"
+            echo "> 本 PR 由无 blob 裸克隆生成（不受 GitHub Compare API 250 commits / 300 files 限制），仅列出与协议/API/安全/DB 相关的精简变更，供 AI 与人工审计。"
             echo
-            echo "## 提交列表"
+            echo "## 核心相关提交（协议 / API / 安全 / DB）"
             echo
-            jq -r --arg repo "${UPSTREAM_REPOSITORY}" '.commits[]? | "- [`" + .sha[0:8] + "`](https://github.com/" + $repo + "/commit/" + .sha + ") " + (.commit.message | split("\n")[0])' "$compare_json_file" | head -n 100
-            if (( ahead_by > 100 )); then
+            if (( core_total > 0 )); then
+              head -n 60 /tmp/upstream-core-commits.txt | awk -F'\t' -v repo="${UPSTREAM_REPOSITORY}" '{print "- [`" substr($1,1,8) "`](https://github.com/" repo "/commit/" $1 ") " $2}'
+              if (( core_total > 60 )); then
+                echo
+                echo "> 仅展示前 60 条核心相关提交（共 ${core_total} 条），完整记录见上方 compare 链接。"
+              fi
+            else
+              echo "- （无核心相关提交）"
+            fi
+            if (( omitted_commits > 0 )); then
               echo
-              echo "> 仅列出前 100 条提交（共 ${ahead_by} 条），完整列表见上方 compare 链接。"
+              echo "> 已折叠其余 ${omitted_commits} 条维护/翻译/依赖更新或非核心提交，详见上方 compare 链接。"
             fi
             echo
-            echo "## 变更文件（前 200 个）"
+            echo "## 可能影响兼容性的变更文件"
             echo
-            jq -r '.files[]? | "- " + .status + " `" + .filename + "` (+" + (.additions|tostring) + "/-" + (.deletions|tostring) + ")"' "$compare_json_file" | head -n 200
-            if (( files_total > 200 )); then
-              echo
-              echo "> 仅列出前 200 个文件（共 ${files_total} 个），完整列表见上方 compare 链接。"
-            fi
-            echo
-            echo "## 可能影响协议/客户端兼容性的文件"
-            echo
-            relevant="$(jq -r '.files[]?.filename' "$compare_json_file" | grep -iE '(^|/)(src/api|src/db|migrations|crates|api|auth|sync|send|keys|devices?|two_factor|emergency|organizations?|folders?|collections?|notifications|push)/|cipher|kdf|totp|recovery|known_device' | sort -u | head -n 60)"
-            if [[ -n "$relevant" ]]; then
-              printf '%s\n' "$relevant" | sed 's/^/- `/' | sed 's/$/`/'
+            if (( relevant_files_total > 0 )); then
+              head -n 80 /tmp/upstream-relevant-files.txt | awk -F'\t' '{print "- " $1 " `" $2 "`"}'
+              if (( relevant_files_total > 80 )); then
+                echo
+                echo "> 仅展示前 80 个相关文件（共 ${relevant_files_total} 个），完整文件列表见上方 compare 链接。"
+              fi
             else
               echo "- （无）"
             fi
             echo
-            echo "## 建议动作"
+            echo "## AI 审计与处理清单"
             echo
-            echo "- [ ] 对照上面的文件评估是否影响 Bitwarden 协议/客户端兼容性"
-            echo "- [ ] 需要时新增 D1 增量 migration（\`migrations/\`）"
-            echo "- [ ] 验证 \`cargo fmt -- --check\`、\`cargo check\` 和 WASM worker 构建"
-            echo "- [ ] 如需跟进，另开独立 PR 只移植兼容改动，不直接合并上游"
+            echo "- [ ] **功能 / 安全修复**：检查是否有适用于 Cloudflare Worker 实现的安全漏洞、认证/2FA/WebAuthn、限流或逻辑缺陷修复"
+            echo "- [ ] **协议 / 客户端兼容适配**：检查是否有影响新版 Bitwarden 客户端（KDF、Send、Cipher、Sync、Device）的接口或字段变更"
+            echo "- [ ] **是否需要新增功能**：评估是否有值得移植且适合 D1 + Durable Objects 架构的新特性"
+            echo "- [ ] **Schema 变更**：如涉及表结构变动，请在 \`sql/migrations/\` 新增增量 D1 migration"
+            echo "- [ ] **无适用改动时**：若经评估上述变更均不适用于本仓库，请直接在对应 Issue 记录审计结论并关闭，无需开启空 PR"
           } > "$summary_file"
 
           echo "has_changes=true" >> "$GITHUB_OUTPUT"
@@ -168,7 +205,7 @@ jobs:
             cat >"$porting_body_file" <<EOF
           ## Upstream porting task
 
-          The weekly summary PR is #${pr_number}: [${pr_title}](${pr_url})
+          The monthly summary PR is #${pr_number}: [${pr_title}](${pr_url})
 
           - Upstream repository: [${UPSTREAM_REPOSITORY}](https://github.com/${UPSTREAM_REPOSITORY})
           - Compare: \`${base_sha:0:10}\` → \`${upstream_sha:0:10}\` ([view compare](${compare_url}))
@@ -177,21 +214,25 @@ jobs:
 
           ## Task for Copilot
 
-          Review the changes in the summary PR and open a separate code PR that ports only compatible changes. Do not modify or merge the summary PR.
+          First audit the concise summary PR and compare URL to determine whether any upstream changes require a bug fix, security fix, new feature, or client-compatibility adaptation in this Cloudflare Worker implementation. Do not modify or merge the summary PR.
+
+          If no changes apply to this repository, post a brief audit conclusion on this issue and close it without opening a PR.
+
+          Otherwise, open a separate small, reviewable code PR that ports only compatible changes.
 
           Must preserve:
 
           - Cloudflare D1 and Durable Objects deployment
           - the second KDF compatibility behavior
           - Send access and file flows
-          - TOTP, recovery-code, profile, and sync compatibility
-          - allowlist and admin access controls
+          - TOTP, WebAuthn/passkey, recovery-code, profile, and sync compatibility
+          - allowlist, backup, and admin access controls
           - production GitHub Actions deployment behavior
 
           Requirements:
 
           - Open small, reviewable code PRs; prefer one logical change per PR.
-          - Add or update D1 migrations in \`migrations/\` when schema changes are required.
+          - Add or update D1 migrations in \`sql/migrations/\` when schema changes are required.
           - Run \`cargo fmt -- --check\`, \`cargo check\`, and the WASM worker build before opening a PR.
           - Do not deploy production from the agent branch.
           - Do not merge your own PR. It must pass the existing checks (e.g. \`Deploy test\` / smoke test) and be reviewed and merged by a human.

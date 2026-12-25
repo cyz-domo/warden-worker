@@ -264,19 +264,33 @@ pub async fn prelogin(
     limit_unauthenticated_prelogin(&headers)?;
     let email = payload["email"]
         .as_str()
-        .ok_or_else(|| AppError::BadRequest("Missing email".to_string()))?;
+        .ok_or_else(|| AppError::BadRequest("Missing email".to_string()))?
+        .trim()
+        .to_lowercase();
     let db = db::get_db(&env)?;
 
-    let stmt = db.prepare("SELECT kdf_iterations FROM users WHERE email = ?1");
-    let query = stmt.bind(&[email.into()])?;
-    let kdf_iterations: Option<i32> = query
-        .first(Some("kdf_iterations"))
+    let row: Option<serde_json::Value> = db
+        .prepare("SELECT kdf_type, kdf_iterations FROM users WHERE email = ?1")
+        .bind(&[email.into()])?
+        .first(None)
         .await
         .map_err(|_| AppError::Database)?;
+    let kdf = row
+        .as_ref()
+        .and_then(|value| value.get("kdf_type"))
+        .and_then(|value| value.as_i64())
+        .map(|value| value as i32)
+        .unwrap_or(0);
+    let kdf_iterations = row
+        .as_ref()
+        .and_then(|value| value.get("kdf_iterations"))
+        .and_then(|value| value.as_i64())
+        .map(|value| value as i32)
+        .unwrap_or(600_000);
 
     Ok(Json(PreloginResponse {
-        kdf: 0, // PBKDF2
-        kdf_iterations: kdf_iterations.unwrap_or(600_000),
+        kdf,
+        kdf_iterations,
         kdf_memory: None,
         kdf_parallelism: None,
     }))
@@ -291,11 +305,13 @@ pub async fn prelogin_password(
     limit_unauthenticated_prelogin(&headers)?;
     let email = payload["email"]
         .as_str()
-        .ok_or_else(|| AppError::BadRequest("Missing email".to_string()))?;
+        .ok_or_else(|| AppError::BadRequest("Missing email".to_string()))?
+        .trim()
+        .to_lowercase();
     let db = db::get_db(&env)?;
     let row: Option<serde_json::Value> = db
         .prepare("SELECT kdf_type, kdf_iterations FROM users WHERE email = ?1")
-        .bind(&[email.to_lowercase().into()])?
+        .bind(&[email.into()])?
         .first(None)
         .await
         .map_err(|_| AppError::Database)?;
@@ -389,6 +405,7 @@ pub async fn register(
         .or_else(|| auth.and_then(|value| value.kdf.as_ref()?.kdf_type))
         .or_else(|| unlock.and_then(|value| value.kdf.as_ref()?.kdf_type))
         .unwrap_or(0);
+    validate_kdf_type(kdf)?;
     let kdf_iterations = payload
         .kdf_iterations
         .or_else(|| auth.and_then(|value| value.kdf.as_ref()?.iterations))
@@ -398,7 +415,7 @@ pub async fn register(
         id: Uuid::new_v4().to_string(),
         name: payload.name,
         avatar_color: None,
-        email: payload.email.to_lowercase(),
+        email: requested_email,
         email_verified: true,
         master_password_hash,
         master_password_hint: payload.master_password_hint,
@@ -412,28 +429,33 @@ pub async fn register(
         updated_at: now,
     };
 
-    let query = query!(
-        &db,
-        "INSERT INTO users (id, name, email, master_password_hash, key, private_key, public_key, kdf_iterations, security_stamp, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-         user.id,
-         user.name,
-         user.email,
-         user.master_password_hash,
-         user.key,
-         user.private_key,
-         user.public_key,
-         user.kdf_iterations,
-         user.security_stamp,
-         user.created_at,
-         user.updated_at
-    ).map_err(|error|{
-        AppError::Database
-    })?
+    db.prepare(
+        "INSERT INTO users (id, name, email, master_password_hash, master_password_hint, key, private_key, public_key, kdf_type, kdf_iterations, security_stamp, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+    )
+    .bind(&[
+        user.id.into(),
+        to_js_val(user.name),
+        user.email.into(),
+        user.master_password_hash.into(),
+        to_js_val(user.master_password_hint),
+        user.key.into(),
+        user.private_key.into(),
+        user.public_key.into(),
+        user.kdf_type.into(),
+        user.kdf_iterations.into(),
+        user.security_stamp.into(),
+        user.created_at.into(),
+        user.updated_at.into(),
+    ])?
     .run()
     .await
-    .map_err(|error|{
-        AppError::Database
+    .map_err(|e| {
+        if e.to_string().contains("UNIQUE") {
+            AppError::BadRequest("Email already in use".to_string())
+        } else {
+            AppError::Database
+        }
     })?;
 
     Ok(Json(json!({})))
@@ -485,6 +507,7 @@ pub async fn change_master_password(
         .map(|k| k.public_key.clone())
         .unwrap_or_else(|| user.public_key.clone());
     let kdf_type = payload.kdf.unwrap_or(user.kdf_type);
+    validate_kdf_type(kdf_type)?;
     let kdf_iterations = payload.kdf_iterations.unwrap_or(user.kdf_iterations);
 
     db.prepare(
@@ -528,7 +551,7 @@ pub async fn change_email(
         return Err(AppError::BadRequest("Missing userSymmetricKey".to_string()));
     }
 
-    let new_email = payload.new_email.to_lowercase();
+    let new_email = payload.new_email.trim().to_lowercase();
 
     let db = db::get_db(&env)?;
     let user: Value = db
@@ -550,6 +573,7 @@ pub async fn change_email(
     let now = Utc::now().to_rfc3339();
     let security_stamp = Uuid::new_v4().to_string();
     let kdf_type = payload.kdf.unwrap_or(user.kdf_type);
+    validate_kdf_type(kdf_type)?;
     let kdf_iterations = payload.kdf_iterations.unwrap_or(user.kdf_iterations);
 
     db.prepare(
@@ -579,6 +603,15 @@ pub async fn change_email(
     crate::two_factor::revoke_device_remember_tokens(&db, &claims.sub).await?;
 
     Ok(Json(json!({})))
+}
+
+fn validate_kdf_type(kdf_type: i32) -> Result<(), AppError> {
+    if kdf_type != 0 {
+        return Err(AppError::BadRequest(
+            "Only PBKDF2 (kdf=0) is supported".to_string(),
+        ));
+    }
+    Ok(())
 }
 
 fn to_js_val<T: Into<JsValue>>(val: Option<T>) -> JsValue {
