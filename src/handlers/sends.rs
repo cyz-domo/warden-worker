@@ -168,7 +168,10 @@ fn resolve_update_password(
                 let hash = hash_password(p, &salt)?;
                 Ok((Some(hash), Some(salt)))
             } else if existing.password_hash.is_some() {
-                Ok((existing.password_hash.clone(), existing.password_salt.clone()))
+                Ok((
+                    existing.password_hash.clone(),
+                    existing.password_salt.clone(),
+                ))
             } else {
                 Err(AppError::BadRequest("A password is required".to_string()))
             }
@@ -185,7 +188,10 @@ fn resolve_update_password(
                 let hash = hash_password(p, &salt)?;
                 Ok((Some(hash), Some(salt)))
             } else {
-                Ok((existing.password_hash.clone(), existing.password_salt.clone()))
+                Ok((
+                    existing.password_hash.clone(),
+                    existing.password_salt.clone(),
+                ))
             }
         }
     }
@@ -504,7 +510,11 @@ pub async fn put_send(
 
     let now = now_rfc3339_millis();
     let disabled = if payload.disabled { 1 } else { 0 };
-    let hide_email = if payload.hide_email.unwrap_or(false) { 1 } else { 0 };
+    let hide_email = if payload.hide_email.unwrap_or(false) {
+        1
+    } else {
+        0
+    };
 
     query!(
         &db,
