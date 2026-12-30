@@ -21,7 +21,8 @@ use crate::{
     error::AppError,
     models::send::{
         send_to_json, send_to_json_access, uuid_from_access_id, SendAccessData, SendDBModel,
-        SendData, SendFileDBModel, SEND_TYPE_FILE, SEND_TYPE_TEXT,
+        SendData, SendFileDBModel, SEND_AUTH_TYPE_EMAIL, SEND_AUTH_TYPE_NONE,
+        SEND_AUTH_TYPE_PASSWORD, SEND_TYPE_FILE, SEND_TYPE_TEXT,
     },
 };
 
@@ -106,6 +107,94 @@ fn new_salt_b64() -> String {
     let mut bytes = [0u8; 16];
     rand::rngs::OsRng.fill_bytes(&mut bytes);
     general_purpose::STANDARD.encode(bytes)
+}
+
+fn resolve_create_password(
+    auth_type: Option<i32>,
+    password: Option<&str>,
+    emails: Option<&str>,
+) -> Result<(Option<String>, Option<String>), AppError> {
+    let trimmed_password = password.filter(|p| !p.trim().is_empty());
+    let has_emails = emails.map(|e| !e.trim().is_empty()).unwrap_or(false);
+
+    match auth_type {
+        Some(SEND_AUTH_TYPE_EMAIL) => Err(AppError::BadRequest(
+            "Email verification for Sends is not supported".to_string(),
+        )),
+        Some(SEND_AUTH_TYPE_PASSWORD) => {
+            let p = trimmed_password
+                .ok_or_else(|| AppError::BadRequest("A password is required".to_string()))?;
+            let salt = new_salt_b64();
+            let hash = hash_password(p, &salt)?;
+            Ok((Some(hash), Some(salt)))
+        }
+        Some(SEND_AUTH_TYPE_NONE) => Ok((None, None)),
+        Some(_) => Err(AppError::BadRequest("Invalid send authType".to_string())),
+        None => {
+            if has_emails {
+                return Err(AppError::BadRequest(
+                    "Email verification for Sends is not supported".to_string(),
+                ));
+            }
+            match trimmed_password {
+                Some(p) => {
+                    let salt = new_salt_b64();
+                    let hash = hash_password(p, &salt)?;
+                    Ok((Some(hash), Some(salt)))
+                }
+                None => Ok((None, None)),
+            }
+        }
+    }
+}
+
+fn resolve_update_password(
+    existing: &SendDBModel,
+    auth_type: Option<i32>,
+    password: Option<&str>,
+    emails: Option<&str>,
+) -> Result<(Option<String>, Option<String>), AppError> {
+    let trimmed_password = password.filter(|p| !p.trim().is_empty());
+    let has_emails = emails.map(|e| !e.trim().is_empty()).unwrap_or(false);
+
+    match auth_type {
+        Some(SEND_AUTH_TYPE_EMAIL) => Err(AppError::BadRequest(
+            "Email verification for Sends is not supported".to_string(),
+        )),
+        Some(SEND_AUTH_TYPE_NONE) => Ok((None, None)),
+        Some(SEND_AUTH_TYPE_PASSWORD) => {
+            if let Some(p) = trimmed_password {
+                let salt = new_salt_b64();
+                let hash = hash_password(p, &salt)?;
+                Ok((Some(hash), Some(salt)))
+            } else if existing.password_hash.is_some() {
+                Ok((
+                    existing.password_hash.clone(),
+                    existing.password_salt.clone(),
+                ))
+            } else {
+                Err(AppError::BadRequest("A password is required".to_string()))
+            }
+        }
+        Some(_) => Err(AppError::BadRequest("Invalid send authType".to_string())),
+        None => {
+            if has_emails {
+                return Err(AppError::BadRequest(
+                    "Email verification for Sends is not supported".to_string(),
+                ));
+            }
+            if let Some(p) = trimmed_password {
+                let salt = new_salt_b64();
+                let hash = hash_password(p, &salt)?;
+                Ok((Some(hash), Some(salt)))
+            } else {
+                Ok((
+                    existing.password_hash.clone(),
+                    existing.password_salt.clone(),
+                ))
+            }
+        }
+    }
 }
 
 fn extract_send_payload_data(mut data: SendData) -> Result<(i32, String, Value), AppError> {
@@ -332,6 +421,8 @@ pub async fn post_send(
     }
 
     let payload = payload;
+    let auth_type = payload.auth_type;
+    let emails = payload.emails.clone();
     let name = payload.name.clone();
     let notes = payload.notes.clone();
     let password = payload.password.clone();
@@ -341,18 +432,11 @@ pub async fn post_send(
     let disabled = payload.disabled;
     let hide_email = payload.hide_email;
 
+    let (password_hash, password_salt) =
+        resolve_create_password(auth_type, password.as_deref(), emails.as_deref())?;
     let (send_type, key, data_value) = extract_send_payload_data(payload)?;
     let send_id = Uuid::new_v4().to_string();
     let now = now_rfc3339_millis();
-
-    let password_salt = password
-        .as_deref()
-        .filter(|p| !p.trim().is_empty())
-        .map(|_| new_salt_b64());
-    let password_hash = match (password.as_deref(), password_salt.as_deref()) {
-        (Some(p), Some(salt)) if !p.trim().is_empty() => Some(hash_password(p, salt)?),
-        _ => None,
-    };
 
     let data_str = serde_json::to_string(&data_value).map_err(|_| AppError::Internal)?;
 
@@ -375,7 +459,109 @@ pub async fn post_send(
         expiration_date,
         deletion_date,
         if disabled { 1 } else { 0 },
-        hide_email.map(|b| if b { 1 } else { 0 })
+        if hide_email.unwrap_or(false) { 1 } else { 0 }
+    )
+    .map_err(|_| AppError::Database)?
+    .run()
+    .await?;
+
+    let send = get_send_by_id_and_user(&db, &send_id, &claims.sub)
+        .await?
+        .ok_or_else(|| AppError::Internal)?;
+    Ok(Json(send_to_json(&send)))
+}
+
+#[worker::send]
+pub async fn put_send(
+    claims: Claims,
+    State(env): State<Arc<Env>>,
+    Path(send_id): Path<String>,
+    Json(payload): Json<SendData>,
+) -> Result<Json<Value>, AppError> {
+    let db = db::get_db(&env)?;
+    let existing = get_send_by_id_and_user(&db, &send_id, &claims.sub)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Send not found".to_string()))?;
+
+    if existing.r#type != payload.r#type {
+        return Err(AppError::BadRequest("Sends can't change type".to_string()));
+    }
+
+    let (password_hash, password_salt) = resolve_update_password(
+        &existing,
+        payload.auth_type,
+        payload.password.as_deref(),
+        payload.emails.as_deref(),
+    )?;
+
+    let data_str = match payload.r#type {
+        SEND_TYPE_TEXT => {
+            let mut text_data = payload
+                .text
+                .ok_or_else(|| AppError::BadRequest("Missing text".to_string()))?;
+            if let Some(obj) = text_data.as_object_mut() {
+                obj.remove("response");
+            }
+            serde_json::to_string(&text_data).map_err(|_| AppError::Internal)?
+        }
+        SEND_TYPE_FILE => existing.data.clone(),
+        _ => return Err(AppError::BadRequest("Invalid send type".to_string())),
+    };
+
+    let now = now_rfc3339_millis();
+    let disabled = if payload.disabled { 1 } else { 0 };
+    let hide_email = if payload.hide_email.unwrap_or(false) {
+        1
+    } else {
+        0
+    };
+
+    query!(
+        &db,
+        "UPDATE sends SET name = ?1, notes = ?2, data = ?3, key = ?4, password_hash = ?5, password_salt = ?6, max_access_count = ?7, updated_at = ?8, expiration_date = ?9, deletion_date = ?10, disabled = ?11, hide_email = ?12 WHERE id = ?13 AND user_id = ?14",
+        payload.name,
+        payload.notes,
+        data_str,
+        payload.key,
+        password_hash,
+        password_salt,
+        payload.max_access_count,
+        now,
+        payload.expiration_date,
+        payload.deletion_date,
+        disabled,
+        hide_email,
+        send_id,
+        claims.sub
+    )
+    .map_err(|_| AppError::Database)?
+    .run()
+    .await?;
+
+    let send = get_send_by_id_and_user(&db, &send_id, &claims.sub)
+        .await?
+        .ok_or_else(|| AppError::Internal)?;
+    Ok(Json(send_to_json(&send)))
+}
+
+#[worker::send]
+pub async fn put_remove_password(
+    claims: Claims,
+    State(env): State<Arc<Env>>,
+    Path(send_id): Path<String>,
+) -> Result<Json<Value>, AppError> {
+    let db = db::get_db(&env)?;
+    let _ = get_send_by_id_and_user(&db, &send_id, &claims.sub)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Send not found".to_string()))?;
+
+    let now = now_rfc3339_millis();
+    query!(
+        &db,
+        "UPDATE sends SET password_hash = NULL, password_salt = NULL, password_iter = NULL, updated_at = ?1 WHERE id = ?2 AND user_id = ?3",
+        now,
+        send_id,
+        claims.sub
     )
     .map_err(|_| AppError::Database)?
     .run()
@@ -411,6 +597,8 @@ pub async fn post_send_file_v2(
         ));
     }
 
+    let auth_type = payload.auth_type;
+    let emails = payload.emails.clone();
     let name = payload.name.clone();
     let notes = payload.notes.clone();
     let password = payload.password.clone();
@@ -420,6 +608,8 @@ pub async fn post_send_file_v2(
     let disabled = payload.disabled;
     let hide_email = payload.hide_email;
 
+    let (password_hash, password_salt) =
+        resolve_create_password(auth_type, password.as_deref(), emails.as_deref())?;
     let (send_type, key, mut data_value) = extract_send_payload_data(payload)?;
 
     let file_id = Uuid::new_v4().to_string();
@@ -434,15 +624,6 @@ pub async fn post_send_file_v2(
 
     let send_id = Uuid::new_v4().to_string();
     let now = now_rfc3339_millis();
-
-    let password_salt = password
-        .as_deref()
-        .filter(|p| !p.trim().is_empty())
-        .map(|_| new_salt_b64());
-    let password_hash = match (password.as_deref(), password_salt.as_deref()) {
-        (Some(p), Some(salt)) if !p.trim().is_empty() => Some(hash_password(p, salt)?),
-        _ => None,
-    };
 
     let data_str = serde_json::to_string(&data_value).map_err(|_| AppError::Internal)?;
 
@@ -465,7 +646,7 @@ pub async fn post_send_file_v2(
         expiration_date,
         deletion_date,
         if disabled { 1 } else { 0 },
-        hide_email.map(|b| if b { 1 } else { 0 })
+        if hide_email.unwrap_or(false) { 1 } else { 0 }
     )
     .map_err(|_| AppError::Database)?
     .run()

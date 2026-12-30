@@ -6,6 +6,10 @@ use uuid::Uuid;
 pub const SEND_TYPE_TEXT: i32 = 0;
 pub const SEND_TYPE_FILE: i32 = 1;
 
+pub const SEND_AUTH_TYPE_EMAIL: i32 = 0;
+pub const SEND_AUTH_TYPE_PASSWORD: i32 = 1;
+pub const SEND_AUTH_TYPE_NONE: i32 = 2;
+
 fn deserialize_trimmed_i32_opt<'de, D>(deserializer: D) -> Result<Option<i32>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -111,8 +115,11 @@ where
 pub struct SendData {
     #[serde(rename = "type")]
     pub r#type: i32,
+    #[serde(default)]
+    pub auth_type: Option<i32>,
     pub key: String,
     pub password: Option<String>,
+    pub emails: Option<String>,
     #[serde(default, deserialize_with = "deserialize_trimmed_i32_opt")]
     pub max_access_count: Option<i32>,
     pub expiration_date: Option<String>,
@@ -189,18 +196,35 @@ pub fn uuid_from_access_id(access_id: &str) -> Option<String> {
     Some(Uuid::from_slice(&bytes).ok()?.to_string())
 }
 
-pub fn send_to_json(send: &SendDBModel) -> Value {
+fn normalize_send_data(send: &SendDBModel) -> Value {
     let mut data_value: Value = serde_json::from_str(&send.data).unwrap_or(Value::Null);
-    if let Some(size) = data_value.get("size").and_then(|v| v.as_i64()) {
-        if let Some(obj) = data_value.as_object_mut() {
+    if let Some(obj) = data_value.as_object_mut() {
+        if send.r#type == SEND_TYPE_TEXT {
+            let has_hidden = obj.get("hidden").and_then(|v| v.as_bool()).is_some();
+            if !has_hidden {
+                obj.insert("hidden".to_string(), Value::Bool(false));
+            }
+        }
+        if let Some(size) = obj.get("size").and_then(|v| v.as_i64()) {
             obj.insert("size".to_string(), Value::String(size.to_string()));
         }
     }
+    data_value
+}
+
+pub fn send_to_json(send: &SendDBModel) -> Value {
+    let data_value = normalize_send_data(send);
+    let auth_type = if send.password_hash.is_some() {
+        SEND_AUTH_TYPE_PASSWORD
+    } else {
+        SEND_AUTH_TYPE_NONE
+    };
 
     json!({
         "id": send.id,
         "accessId": access_id_from_uuid(&send.id),
         "type": send.r#type,
+        "authType": auth_type,
         "name": send.name,
         "notes": send.notes,
         "text": if send.r#type == SEND_TYPE_TEXT { Some(&data_value) } else { None },
@@ -213,8 +237,9 @@ pub fn send_to_json(send: &SendDBModel) -> Value {
             .as_deref()
             .and_then(|h| general_purpose::STANDARD.decode(h).ok())
             .map(|bytes| general_purpose::URL_SAFE_NO_PAD.encode(bytes)),
+        "emails": Value::Null,
         "disabled": send.disabled,
-        "hideEmail": send.hide_email,
+        "hideEmail": send.hide_email.unwrap_or(false),
         "revisionDate": send.updated_at,
         "expirationDate": send.expiration_date,
         "deletionDate": send.deletion_date,
@@ -223,12 +248,7 @@ pub fn send_to_json(send: &SendDBModel) -> Value {
 }
 
 pub fn send_to_json_access(send: &SendDBModel, creator_identifier: Option<String>) -> Value {
-    let mut data_value: Value = serde_json::from_str(&send.data).unwrap_or(Value::Null);
-    if let Some(size) = data_value.get("size").and_then(|v| v.as_i64()) {
-        if let Some(obj) = data_value.as_object_mut() {
-            obj.insert("size".to_string(), Value::String(size.to_string()));
-        }
-    }
+    let data_value = normalize_send_data(send);
 
     json!({
         "id": send.id,

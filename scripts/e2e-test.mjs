@@ -465,6 +465,22 @@ async function main() {
         createRes.status === 200 && Boolean(createRes.json?.id) && Boolean(createRes.json?.accessId),
         `create text send failed: ${createRes.status} ${createRes.text}`
       );
+      assert(
+        createRes.json?.authType === 1,
+        `expected authType=1 for password text send, got ${createRes.json?.authType}`
+      );
+      assert(
+        typeof createRes.json?.hideEmail === "boolean",
+        `expected boolean hideEmail, got ${typeof createRes.json?.hideEmail}`
+      );
+      assert(
+        createRes.json?.emails === null,
+        `expected emails=null, got ${JSON.stringify(createRes.json?.emails)}`
+      );
+      assert(
+        typeof createRes.json?.text?.hidden === "boolean",
+        `expected boolean text.hidden, got ${typeof createRes.json?.text?.hidden}`
+      );
       created.textSendId = createRes.json.id;
       const accessId = createRes.json.accessId;
 
@@ -525,6 +541,49 @@ async function main() {
         `POST /api/sends/access with token failed: ${accessWithTokenRes.status} ${accessWithTokenRes.text}`
       );
 
+      const updateRes = await request(`/api/sends/${created.textSendId}`, {
+        method: "PUT",
+        headers: authHeaders(accessToken, { "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          type: 0,
+          authType: 1,
+          name: "2.e2e-text-send-updated",
+          key: "2.e2e-key",
+          deletionDate,
+          disabled: false,
+          text: { text: "2.hello-updated", hidden: true },
+        }),
+      });
+      assert(
+        updateRes.status === 200 &&
+          updateRes.json?.authType === 1 &&
+          updateRes.json?.text?.text === "2.hello-updated" &&
+          updateRes.json?.text?.hidden === true,
+        `update text send failed: ${updateRes.status} ${updateRes.text}`
+      );
+
+      const removePassRes = await request(`/api/sends/${created.textSendId}/remove-password`, {
+        method: "PUT",
+        headers: authHeaders(accessToken),
+      });
+      assert(
+        removePassRes.status === 200 &&
+          removePassRes.json?.authType === 2 &&
+          removePassRes.json?.password === null,
+        `remove password failed: ${removePassRes.status} ${removePassRes.text}`
+      );
+
+      const openAccessRes = await request(`/api/sends/access/${accessId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      assert(
+        openAccessRes.status === 200 &&
+          openAccessRes.json?.text?.text === "2.hello-updated",
+        `expected 200 without password after removal, got ${openAccessRes.status} ${openAccessRes.text}`
+      );
+
       const deleteRes = await request(`/api/sends/${created.textSendId}`, {
         method: "DELETE",
         headers: authHeaders(accessToken),
@@ -559,6 +618,14 @@ async function main() {
           Boolean(createRes.json?.sendResponse?.id) &&
           Boolean(createRes.json?.sendResponse?.file?.id),
         `create file send failed: ${createRes.status} ${createRes.text}`
+      );
+      assert(
+        createRes.json?.sendResponse?.authType === 1,
+        `expected authType=1 for password file send, got ${createRes.json?.sendResponse?.authType}`
+      );
+      assert(
+        typeof createRes.json?.sendResponse?.hideEmail === "boolean",
+        `expected boolean hideEmail on file send, got ${typeof createRes.json?.sendResponse?.hideEmail}`
       );
       created.fileSendId = createRes.json.sendResponse.id;
       const fileId = createRes.json.sendResponse.file.id;
